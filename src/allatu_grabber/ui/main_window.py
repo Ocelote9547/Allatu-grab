@@ -48,27 +48,28 @@ class MainWindow(QtWidgets.QMainWindow):
 
         # Persistence
         self._settings = QtCore.QSettings(ORG_NAME, APP_NAME)
-        self._output_dir = Path(Settings.load().output_dir)
+        core_settings = Settings.load()
+        self._output_dir = Path(core_settings.output_dir)
 
         # Core clients / managers
-        self._client = build_client(Settings.load().cookies_path)
-        self._watch_manager = WatchManager(Settings.load())
+        self._client = build_client(core_settings.cookies_path)
+        self._watch_manager = WatchManager(core_settings)
         self._grab_worker: GrabWorker | None = None
+        self._quit_requested = False
 
         # UI
         self._build_ui()
         self._apply_theme()
+        self._restore_settings_controls()
         self._restore_geometry()
 
         # Wire watch manager → UI
-        self._watch_manager.match.connect(self._on_watch_match)
-        self._watch_manager.session_expired.connect(self._on_session_expired)
-        self._watch_manager.error.connect(self._on_watch_error)
-        self._watch_manager.started.connect(lambda: self._watch_armed_changed(True))
-        self._watch_manager.stopped.connect(lambda: self._watch_armed_changed(False))
+        self._connect_watch_manager(self._watch_manager)
 
         # Tray
         self._setup_tray()
+        if self._settings.value("startMinimizedToTray", False, type=bool):
+            self.hide()
 
         # Toasts (bottom-right, auto-dismiss).
         self._toast = ToastManager(self)
@@ -169,6 +170,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # ---- Wire view signals
         self._download_view.start_download.connect(self._on_start_download)
         self._download_view.cancel_download.connect(self._on_cancel_download)
+        self._download_view.output_dir_changed.connect(self._on_download_output_dir_changed)
         self._download_view.set_output_dir(self._output_dir)
 
         self._watch_view.armed_toggled.connect(self._on_watch_armed_toggled)
@@ -290,6 +292,9 @@ class MainWindow(QtWidgets.QMainWindow):
         # Ensure UI returns to idle
         if result.state == "done":
             self._download_view.set_done()
+        if self._quit_requested:
+            self._save_geometry()
+            QtWidgets.QApplication.quit()
 
     def _ensure_no_partial_file(self) -> None:
         """The core cleans its temp dir; ensure nothing lingers in output."""
@@ -338,40 +343,43 @@ class MainWindow(QtWidgets.QMainWindow):
         settings.save()
         self._recreate_watch_manager()
 
+    def _connect_watch_manager(self, manager: WatchManager) -> None:
+        manager.match.connect(self._on_watch_match)
+        manager.session_expired.connect(self._on_session_expired)
+        manager.error.connect(self._on_watch_error)
+        manager.started.connect(lambda: self._watch_armed_changed(True))
+        manager.stopped.connect(lambda: self._watch_armed_changed(False))
+
     def _recreate_watch_manager(self) -> None:
-        was_armed = self._watch_manager.is_armed()
-        self._watch_manager.disarm()
+        old_manager = self._watch_manager
+        was_armed = old_manager.is_armed()
+        old_manager.disarm()
         self._watch_manager = WatchManager(Settings.load())
-        self._watch_manager.match.connect(self._on_watch_match)
-        self._watch_manager.session_expired.connect(self._on_session_expired)
-        self._watch_manager.error.connect(self._on_watch_error)
-        self._watch_manager.started.connect(lambda: self._watch_armed_changed(True))
-        self._watch_manager.stopped.connect(lambda: self._watch_armed_changed(False))
+        self._connect_watch_manager(self._watch_manager)
+        old_manager.deleteLater()
         if was_armed:
             self._watch_manager.arm()
 
     def _on_watch_match(self, episode: Episode) -> None:
         self._watch_view.add_match(episode)
         self._log_drawer.append(f"Coincidencia: {episode.title} ({episode.date})", "INFO")
-        self._toast.show(
-            "Nuevo episodio de Marc (Lleida / Lérida)",
-            episode.title,
-            dismiss_ms=5000,
-        )
-        # System toast via winotify with thumbnail if available
-        try:
-            send_toast(
-                "Allatu Grabber — nuevo episodio",
+        if self._settings.value("notifyOnly", True, type=bool):
+            self._toast.show(
+                "Nueva coincidencia",
                 episode.title,
-                icon=episode.thumbnail_url,
-                launch_url=episode.canonical_url,
+                dismiss_ms=5000,
             )
-        except Exception:  # noqa: BLE001
-            pass
-        # Auto-download if enabled
-        settings = Settings.load()
-        if settings.auto_download:
-            self._on_watch_download_episode(episode)
+            try:
+                send_toast(
+                    "Allatu Grabber — nueva coincidencia",
+                    episode.title,
+                    icon=episode.thumbnail_url,
+                    launch_url=episode.canonical_url,
+                )
+            except Exception:  # noqa: BLE001
+                pass
+        # La descarga automática pertenece al Watcher del núcleo. La UI no
+        # debe iniciar una segunda operación ni simular una descarga manual.
 
     def _on_watch_download_episode(self, episode: Episode) -> None:
         # Switch to download view and prefill URL
@@ -413,8 +421,8 @@ class MainWindow(QtWidgets.QMainWindow):
         settings.save()
         self._settings_view.set_cookies_path(settings.cookies_path)
         self._client = build_client(settings.cookies_path)
-        self._watch_manager = WatchManager(Settings.load())
-        self._toast.show("Cookies importadas", f"{path}", dismiss_ms=4000)
+        self._recreate_watch_manager()
+        self._toast.show("Cookies importadas", f"Cookies importadas desde {path}", dismiss_ms=4000)
 
     def _on_browse_wvd(self) -> None:
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Seleccionar device.wvd", "", "WVD (*.wvd)")
@@ -423,6 +431,14 @@ class MainWindow(QtWidgets.QMainWindow):
             settings.wvd_path = Path(path)
             settings.save()
             self._settings_view.set_wvd_path(settings.wvd_path)
+
+    def _on_download_output_dir_changed(self, path: object) -> None:
+        if not isinstance(path, Path):
+            return
+        self._output_dir = path
+        settings = Settings.load()
+        settings.output_dir = path
+        settings.save()
 
     def _on_browse_output_dir(self) -> None:
         directory = QtWidgets.QFileDialog.getExistingDirectory(self, "Seleccionar carpeta de salida")
@@ -452,6 +468,26 @@ class MainWindow(QtWidgets.QMainWindow):
     def webhook_url(self) -> str:
         return str(self._settings.value("webhookUrl", ""))
 
+    def _restore_settings_controls(self) -> None:
+        settings = Settings.load()
+        self._settings_view.set_cookies_path(settings.cookies_path)
+        self._settings_view.set_wvd_path(settings.wvd_path)
+        self._settings_view.set_retention(settings.retention_days)
+        self._settings_view.set_output_template(
+            str(self._settings.value("outputTemplate", "AllaTu_{date}_{slug}"))
+        )
+        self._settings_view.set_webhook_url(self.webhook_url())
+        self._settings_view.set_start_minimized_to_tray(
+            self._settings.value("startMinimizedToTray", False, type=bool)
+        )
+        self._watch_view.set_poll_interval(settings.poll_interval_seconds)
+        self._watch_view.set_active_hours(settings.active_hours_start, settings.active_hours_end)
+        self._watch_view.set_auto_download(settings.auto_download)
+        self._watch_view.set_notify_only(
+            self._settings.value("notifyOnly", True, type=bool)
+        )
+        self._download_view.set_output_dir(self._output_dir)
+
     # ------------------------------------------------------------------ persistence
     def _restore_geometry(self) -> None:
         geometry = self._settings.value("geometry")
@@ -460,7 +496,12 @@ class MainWindow(QtWidgets.QMainWindow):
         state = self._settings.value("windowState")
         if isinstance(state, QtCore.QByteArray):
             self.restoreState(state)
-        last_view = int(str(self._settings.value("lastView", 0) or 0))
+        try:
+            last_view = int(self._settings.value("lastView", 0))
+        except (TypeError, ValueError):
+            last_view = _VIEW_DOWNLOAD
+        if last_view not in (_VIEW_DOWNLOAD, _VIEW_WATCH, _VIEW_SETTINGS):
+            last_view = _VIEW_DOWNLOAD
         self._switch_view(last_view)
 
     def _save_geometry(self) -> None:
@@ -499,9 +540,12 @@ class MainWindow(QtWidgets.QMainWindow):
             self._show_normal()
 
     def _quit_app(self) -> None:
+        self._quit_requested = True
+        self._watch_manager.disarm()
         if self._grab_worker is not None and self._grab_worker.isRunning():
             self._grab_worker.cancel()
-        self._watch_manager.disarm()
+            self._log_drawer.append("Cerrando tras cancelar la tarea en curso…", "INFO")
+            return
         self._save_geometry()
         QtWidgets.QApplication.quit()
 

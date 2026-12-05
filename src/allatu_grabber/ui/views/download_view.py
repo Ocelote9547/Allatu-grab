@@ -17,6 +17,7 @@ class DownloadView(QtWidgets.QWidget):
     #  "default_kid": str, "key_override": dict}
     start_download = QtCore.Signal(dict)
     cancel_download = QtCore.Signal()
+    output_dir_changed = QtCore.Signal(object)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -195,7 +196,9 @@ class DownloadView(QtWidgets.QWidget):
     def _pick_folder(self) -> None:
         directory = QtWidgets.QFileDialog.getExistingDirectory(self, "Seleccionar carpeta de salida")
         if directory:
-            self.set_output_dir(Path(directory))
+            path = Path(directory)
+            self.set_output_dir(path)
+            self.output_dir_changed.emit(path)
 
     def _toggle_advanced(self, checked: bool) -> None:
         self._advanced_panel.setVisible(checked)

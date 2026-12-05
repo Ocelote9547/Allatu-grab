@@ -111,16 +111,24 @@ class SettingsView(QtWidgets.QWidget):
         self._wvd_path.setText(str(path) if path else "")
 
     def set_output_template(self, template: str) -> None:
+        blocker = QtCore.QSignalBlocker(self._output_template)
         self._output_template.setText(template)
+        del blocker
 
     def set_retention(self, days: int) -> None:
+        blocker = QtCore.QSignalBlocker(self._retention)
         self._retention.setValue(days)
+        del blocker
 
     def set_webhook_url(self, url: str) -> None:
+        blocker = QtCore.QSignalBlocker(self._webhook_url)
         self._webhook_url.setText(url)
+        del blocker
 
     def set_start_minimized_to_tray(self, enabled: bool) -> None:
+        blocker = QtCore.QSignalBlocker(self._tray_chk)
         self._tray_chk.setChecked(enabled)
+        del blocker
 
     def set_cookie_validation(self, ok: bool, message: str) -> None:
         severity = "ok" if ok else "error"
