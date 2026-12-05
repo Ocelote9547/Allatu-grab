@@ -1,19 +1,26 @@
 [project]
 name = "allatu-grabber"
-version = "1.0.0"
-description = "Núcleo headless para grabar episodios Widevine de ¡Allá tu! (Mediaset Infinity / Telecinco)"
+version = "1.1.0"
+description = "Núcleo headless y UI para grabar episodios Widevine de ¡Allá tu! (Mediaset Infinity)"
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Environment :: Win32 (MS Windows)",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+]
 dependencies = [
-    "httpx==0.29.0",
-    "yt-dlp==2026.11.23",
-    "pywidevine==1.9.0",
-    "APScheduler==3.11.3",
+    "httpx==0.28.1",
+    "yt-dlp==2025.11.12",
+    "pywidevine==1.8.0",
+    "APScheduler==3.11.0",
     "winotify==1.1.0",
-    "pydantic-settings==2.16.4",
-    "pydantic==2.14.4",
-    "structlog==26.1.0",
-    "PySide6==6.12.1",
+    "pydantic==2.10.6",
+    "pydantic-settings==2.7.1",
+    "structlog==25.1.0",
+    "PySide6==6.8.2",
 ]
 
 [project.scripts]
@@ -22,46 +29,47 @@ allatu-gui = "allatu_grabber.ui.app:main"
 
 [project.optional-dependencies]
 dev = [
-    "pytest==9.2.0",
-    "pytest-mock==3.17.0",
-    "mypy==2.4.1",
-    "ruff==0.17.6",
+    "pytest==8.3.4",
+    "pytest-mock==3.14.0",
+    "mypy==1.14.1",
+    "ruff==0.9.4",
 ]
 
+[project.urls]
+Homepage = "https://github.com/Ocelote9547/Allatu-grab"
+
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-package-dir = {"" = "src"}
+package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+allatu_grabber = ["ui/resources/*.qss", "ui/resources/icons/*.svg"]
+
 [tool.ruff]
-src = ["src"]
+src = ["src", "tests"]
 line-length = 100
+target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "C4", "UP", "PIE", "PERF", "TRY", "DTZ", "PLR", "RUF"]
-ignore = ["E501", "B008", "B018", "UP007", "UP037", "TRY300", "TRY003", "PLR0913", "PLR0915", "RUF100"]
+select = ["E", "F", "I", "B", "C4", "UP", "PIE", "PERF", "TRY", "DTZ", "PLR", "RUF", "N"]
+ignore = ["E501", "B008", "TRY003", "TRY300", "PLR0913", "PLR0915", "PLR2004", "RUF001"]
 
 [tool.mypy]
 strict = true
-python_version = "3.13"
+python_version = "3.12"
 warn_unused_ignores = false
+exclude = ["tests"]
 
 [[tool.mypy.overrides]]
-module = "allatu_grabber.ui.*"
-disable_error_code = [
-    "no-untyped-def",
-    "attr-defined",
-    "call-overload",
-    "assignment",
-    "has-type",
-    "return-value",
-    "arg-type",
-]
+module = ["yt_dlp.*", "apscheduler.*", "winotify.*", "pywidevine.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-q"
