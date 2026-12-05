@@ -1,79 +1,72 @@
-"""Logging con structlog: consola y archivo rotativo.
-
- Nunca se escriben valores de cookies ni secretos en el log.
-"""
+"""Logging con structlog a consola y archivo rotativo. Nunca loguea cookies."""
 
 from __future__ import annotations
 
 import logging
 import logging.handlers
 import sys
-from collections.abc import Callable, Iterable, Mapping, MutableMapping
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import structlog
 from structlog.stdlib import ProcessorFormatter
 
 from .config import config_dir
 
-LOG_FILE = config_dir() / "allatu-grabber.log"
-
-_SECRET_KEYS: tuple[str, ...] = (
-    "cookie",
-    "cookies",
-    "set-cookie",
-    "authorization",
-    "wvd",
-    "license",
-    "password",
-    "secret",
-    "token",
+_SECRET_KEYS = frozenset(
+    {"cookie", "cookies", "set-cookie", "authorization", "password", "secret", "token",
+     "x-dt-auth-token", "challenge", "license_response"}
 )
 
 
-def _scrub_secrets(
-    logger: object, method_name: str, event_dict: dict[str, object]
-) -> dict[str, object]:
-    for key in list(event_dict.keys()):
+def log_file() -> Path:
+    return config_dir() / "allatu-grabber.log"
+
+
+def _scrub_secrets(logger: Any, method: str, event_dict: dict[str, Any]) -> dict[str, Any]:
+    for key in list(event_dict):
         low = str(key).lower()
-        if low in _SECRET_KEYS or "cookie" in low or "authorization" == low:
+        if low in _SECRET_KEYS or low.endswith("_token"):
             event_dict[key] = "***"
     return event_dict
 
 
-def setup(level: str = "INFO", log_file: Path | None = None) -> None:
-    log_file = log_file or LOG_FILE
-    log_file.parent.mkdir(parents=True, exist_ok=True)
+def setup(level: str = "INFO", target: Path | None = None) -> None:
+    target = target or log_file()
+    target.parent.mkdir(parents=True, exist_ok=True)
 
-    processors: list[object] = [
-        structlog.stdlib.add_log_level,
-        structlog.stdlib.PositionalArgumentsFormatter(),
-        _scrub_secrets,
-        structlog.processors.TimeStamper(fmt="iso"),
-        structlog.processors.StackInfoRenderer(),
-        structlog.processors.format_exc_info,
-        structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
-    ]
     structlog.configure(
-        processors=cast(
-            "Iterable[Callable[[Any, str, MutableMapping[str, Any]], Mapping[str, Any] | str | bytes | bytearray | tuple[Any, ...]]]",
-            processors,
-        ),
+        processors=[
+            structlog.stdlib.add_log_level,
+            structlog.stdlib.PositionalArgumentsFormatter(),
+            _scrub_secrets,
+            structlog.processors.TimeStamper(fmt="iso"),
+            structlog.processors.StackInfoRenderer(),
+            structlog.processors.format_exc_info,
+            structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
+        ],
         logger_factory=structlog.stdlib.LoggerFactory(),
         cache_logger_on_first_use=True,
     )
 
-    console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setFormatter(ProcessorFormatter(processor=structlog.dev.ConsoleRenderer(colors=False)))
-
-    file_handler = logging.handlers.RotatingFileHandler(
-        log_file, maxBytes=5_000_000, backupCount=3, encoding="utf-8"
+    console = logging.StreamHandler(sys.stdout)
+    console.setFormatter(
+        ProcessorFormatter(
+            processor=structlog.dev.ConsoleRenderer(colors=False),
+            foreign_pre_chain=[_scrub_secrets],
+        )
     )
-    file_handler.setFormatter(ProcessorFormatter(processor=structlog.processors.JSONRenderer()))
-
+    rotating = logging.handlers.RotatingFileHandler(
+        target, maxBytes=5_000_000, backupCount=3, encoding="utf-8"
+    )
+    rotating.setFormatter(
+        ProcessorFormatter(
+            processor=structlog.processors.JSONRenderer(),
+            foreign_pre_chain=[_scrub_secrets],
+        )
+    )
     logging.basicConfig(
-        handlers=[console_handler, file_handler],
+        handlers=[console, rotating],
         level=getattr(logging, level.upper(), logging.INFO),
         force=True,
     )
