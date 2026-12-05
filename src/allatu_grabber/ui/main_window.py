@@ -169,6 +169,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # ---- Wire view signals
         self._download_view.start_download.connect(self._on_start_download)
         self._download_view.cancel_download.connect(self._on_cancel_download)
+        self._download_view.output_dir_changed.connect(self._on_download_output_dir_changed)
         self._download_view.set_output_dir(self._output_dir)
 
         self._watch_view.armed_toggled.connect(self._on_watch_armed_toggled)
