@@ -84,6 +84,8 @@ def cmd_preflight(args: argparse.Namespace) -> int:
         print(f"{mark}{f.code}: {f.message}")
         if f.detail:
             print(f"      {f.detail}")
+        if f.winget:
+            print(f"      instala: {f.winget}")
         if f.level.value == "error":
             ok = False
     if not ok:

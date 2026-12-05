@@ -17,6 +17,14 @@ class FindingLevel(str, Enum):
     ERROR = "error"
 
 
+# Comandos winget exactos (Windows) para instalar cada binario faltante.
+WINGET_COMMANDS = {
+    "ffmpeg": "winget install FFmpeg.FFmpeg",
+    "ffprobe": "winget install FFmpeg.FFmpeg",
+    "mp4decrypt": "winget install Bento4.Bento4",
+}
+
+
 @dataclass(frozen=True)
 class Finding:
     """Un hallazgo del preflight."""
@@ -25,6 +33,7 @@ class Finding:
     code: str
     message: str
     detail: str = ""
+    winget: str = ""
 
     def to_dict(self) -> dict[str, str]:
         return {
@@ -32,6 +41,7 @@ class Finding:
             "code": self.code,
             "message": self.message,
             "detail": self.detail,
+            "winget": self.winget,
         }
 
 
@@ -105,7 +115,8 @@ def run_preflight(
                     FindingLevel.ERROR,
                     f"binary_{binary}",
                     f"{binary} no encontrado en PATH",
-                    detail=f"Instala {binary} (ver SPEC.md / winget).",
+                    detail=f"Instala {binary}.",
+                    winget=WINGET_COMMANDS.get(binary, f"winget install {binary}"),
                 )
             )
         else:
