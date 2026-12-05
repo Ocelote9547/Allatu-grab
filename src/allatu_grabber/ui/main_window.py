@@ -492,7 +492,12 @@ class MainWindow(QtWidgets.QMainWindow):
         state = self._settings.value("windowState")
         if isinstance(state, QtCore.QByteArray):
             self.restoreState(state)
-        last_view = int(str(self._settings.value("lastView", 0) or 0))
+        try:
+            last_view = int(self._settings.value("lastView", 0))
+        except (TypeError, ValueError):
+            last_view = _VIEW_DOWNLOAD
+        if last_view not in (_VIEW_DOWNLOAD, _VIEW_WATCH, _VIEW_SETTINGS):
+            last_view = _VIEW_DOWNLOAD
         self._switch_view(last_view)
 
     def _save_geometry(self) -> None:
