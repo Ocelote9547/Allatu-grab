@@ -1,73 +1,66 @@
-# allatu-grabber
+# 📸 Mis Fotos para Instagram
 
-Núcleo headless + interfaz PySide6 para grabar episodios **Widevine** de ¡Allá tu! (Mediaset Infinity / Telecinco), con vigilancia del listado para un concursante concreto.
+Un espacio para reunir, organizar y seleccionar fotografías hechas con el móvil y con cámara, y preparar una selección cuidada para Instagram.
 
-## Uso rápido
+> **Objetivo:** encontrar las 10 mejores fotos teniendo en cuenta calidad técnica, composición, luz, color, variedad y cómo funcionan juntas como conjunto.
 
-### CLI
-```powershell
-# Crear el venv, instalar dependencias y verificar binarios externos
-.\scripts\setup.ps1
+## 🗂️ Organización
 
-# Verificar el entorno (ffmpeg / ffprobe / mp4decrypt en PATH, .wvd, cookies)
-python -m allatu_grabber preflight
-python -m allatu_grabber --selftest
+| Carpeta | Qué guardar aquí |
+|---|---|
+| [`Movil/`](Movil/) | Fotos hechas con el teléfono. |
+| [`Camara/`](Camara/) | Fotos hechas con cámara. Conserva aquí los archivos originales. |
+| [`Favoritas/`](Favoritas/) | Candidatas que destacan y que merece la pena revisar para la selección final. |
 
-# Descargar un episodio
-python -m allatu_grabber grab <url>
+## 🔄 Flujo de selección
 
-# Vigilar el listado del programa (uso puntual o persistente)
-python -m allatu_grabber watch --once
-python -m allatu_grabber watch
+1. **Importar:** copiar las fotos originales a `Movil/` o `Camara/`.
+2. **Preseleccionar:** marcar o copiar en `Favoritas/` las imágenes que más te gusten.
+3. **Revisar:** comparar nitidez, enfoque, exposición, composición, colores y posibles distracciones.
+4. **Elegir:** preparar una selección final de hasta 10 fotografías.
+5. **Ordenar:** decidir qué imagen abre la publicación y cuáles funcionan mejor en carrusel.
+6. **Exportar:** crear copias optimizadas para Instagram sin modificar ni sustituir los originales.
 
-# Importar cookies Netscape
-python -m allatu_grabber cookies <ruta\cookies.txt>
+## ⭐ Criterios para elegir las 10
 
-# Reiniciar el estado de episodios vistos
-python -m allatu_grabber state reset
-```
+- **Impacto visual:** llama la atención sin depender de filtros exagerados.
+- **Calidad:** buen enfoque y exposición; resolución suficiente.
+- **Composición:** encuadre intencionado y elementos bien distribuidos.
+- **Luz y color:** tonos agradables y coherentes.
+- **Variedad:** evitar diez fotos prácticamente iguales.
+- **Conjunto:** que la selección tenga ritmo y una estética equilibrada.
 
-### Interfaz gráfica
-```powershell
-allatu-gui          # o: python -m allatu_grabber.ui.app
-```
+## 🏷️ Nombres de archivo
 
-## Requisitos
+Para que sea fácil localizar cada imagen, intenta mantener nombres descriptivos y únicos. Por ejemplo:
 
-- **Python 3.12+** (probado en 3.13)
-- **Binarios externos en el PATH**: `ffmpeg`, `ffprobe`, `mp4decrypt` (mp4decrypt viene en **Bento4**)
-  - `winget install ffmpeg`
-  - `winget install -e --id AxiomaticSystems.Bento4`  ·  descarga: https://www.bento4.com/downloads/
-- **Widevine**: un `.wvd` legible (por defecto `%LOCALAPPDATA%\allatu-grabber\device.wvd`)
-- **Cookies**: un `cookies.txt` en formato Netscape con una sesión válida (por defecto `%LOCALAPPDATA%\allatu-grabber\cookies.txt`)
+`2026-08-15_paisaje_01.jpg`
 
-## Configuración
+Si hay varias versiones, puedes añadir `_editada` o `_export` al nombre. No sobrescribas el original.
 
-`%LOCALAPPDATA%\allatu-grabber\config.json` (todos los campos son opcionales):
+## 🧰 Buenas prácticas
 
-```json
-{
-  "output_dir": "C:\\Videos\\AllaTu",
-  "cookies_path": "C:\\Users\\tu\\Desktop\\cookies.txt",
-  "wvd_path": "C:\\Users\\tu\\AppData\\Local\\allatu-grabber\\device.wvd",
-  "keyword": "Marc",
-  "locations": ["Lleida", "Lérida"],
-  "poll_interval_seconds": 300,
-  "active_hours_start": 8,
-  "active_hours_end": 23,
-  "auto_download": false,
-  "retention_days": 30
-}
-```
+- Guarda los originales con la máxima calidad disponible.
+- Evita reenviar las fotos por aplicaciones que las compriman.
+- No conviertas archivos RAW si quieres conservarlos para edición posterior.
+- Sube versiones editadas aparte; conserva siempre el archivo original.
+- No incluyas datos personales innecesarios en nombres de archivos o metadatos.
 
-## Calidad / paquete
+## 🔒 Privacidad
 
-```powershell
-ruff check src
-python -m mypy --strict src
-pytest
-```
+Este repositorio es **privado**. Solo tú puedes ver y descargar los archivos que se suban aquí. Si en algún momento quieres cambiar la visibilidad, ve a *Settings → General → Danger Zone → Change repository visibility*.
 
-## Aviso de uso personal
+## 📌 Estado
 
-Esta herramienta se proporciona **solo para uso personal y archivo privado**. Respeta los Términos de Servicio de Mediaset Infinity / Telecinco y la normativa sobre derechos de autor aplicable. No redistribuyas material descargado. El objetivo es vigilar el listado de ¡Allá tu! por menciones de **Marc + Lleida/Lérida** para un uso doméstico y privado.
+- [x] Añadir fotos del móvil.
+- [x] Añadir fotos de cámara.
+- [ ] Preparar preselección en `Favoritas/`.
+- [ ] Revisar candidatas.
+- [ ] Elegir las 10 definitivas.
+- [ ] Decidir el orden y formato de publicación.
+
+> 💡 Puedes seguir añadiendo más fotos cuando quieras. Copia las nuevas imágenes a `Movil/` o `Camara/`, haz commit y push, y se actualizarán automáticamente en GitHub.
+
+---
+
+*Archivo personal de trabajo para preparar una selección fotográfica para Instagram.*
