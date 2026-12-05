@@ -428,6 +428,14 @@ class MainWindow(QtWidgets.QMainWindow):
             settings.save()
             self._settings_view.set_wvd_path(settings.wvd_path)
 
+    def _on_download_output_dir_changed(self, path: object) -> None:
+        if not isinstance(path, Path):
+            return
+        self._output_dir = path
+        settings = Settings.load()
+        settings.output_dir = path
+        settings.save()
+
     def _on_browse_output_dir(self) -> None:
         directory = QtWidgets.QFileDialog.getExistingDirectory(self, "Seleccionar carpeta de salida")
         if directory:
