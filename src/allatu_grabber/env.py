@@ -1,9 +1,4 @@
-"""Preflight del entorno.
-
-Nunca lanza excepciones: devuelve una lista de hallazgos tipificados. Un
-hallazgo con status ``error`` hace que ``preflight`` termine con código no
-cero.
-"""
+"""Preflight del entorno. Nunca lanza: devuelve hallazgos tipificados."""
 
 from __future__ import annotations
 
@@ -14,15 +9,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from .config import config_dir, config_path, cookies_path, wvd_path
+from .config import MIN_FREE_BYTES, Settings, config_dir, config_path
 
 MIN_PYTHON: Final[tuple[int, int]] = (3, 12)
-FREE_SPACE_MIN_BYTES: Final = 2 * 1024**3  # 2 GiB
 
-# Comandos winget exactos para instalar cada binario faltante.
 BINARY_WINGET_FIX: Final[dict[str, str]] = {
-    "ffmpeg": "winget install ffmpeg",
-    "ffprobe": "winget install ffmpeg",  # ffprobe se instala junto con ffmpeg
+    "ffmpeg": "winget install -e --id Gyan.FFmpeg",
+    "ffprobe": "winget install -e --id Gyan.FFmpeg",
     "mp4decrypt": "winget install -e --id AxiomaticSystems.Bento4",
 }
 
@@ -30,124 +23,99 @@ BINARY_WINGET_FIX: Final[dict[str, str]] = {
 @dataclass(frozen=True)
 class Finding:
     component: str
-    status: str  # "ok" | "warn" | "error" | "info"
+    status: str  # ok | warn | error | info
     message: str
     detail: str | None = None
     fix: str | None = None
 
 
-def _binary_status(name: str) -> tuple[bool, str | None]:
+def _binary_finding(name: str, fix: str) -> Finding:
     executable = shutil.which(name)
     if executable is None:
-        return False, None
+        return Finding(name, "error", f"Binario no encontrado: {name}", fix=fix)
     try:
-        result = subprocess.run([executable, "--version"], capture_output=True, text=True, timeout=15)
-    except (OSError, subprocess.SubprocessError):
-        return True, None
-    version = ""
-    if result.returncode == 0:
-        text = (result.stdout or result.stderr or "").strip()
-        version = text.splitlines()[0] if text else "ok"
-    return True, version or None
-
-
-def _free_bytes(path: Path) -> int:
-    try:
-        return shutil.disk_usage(path).free
-    except OSError:
-        return 0
-
-
-def preflight() -> list[Finding]:
-    findings: list[Finding] = []
-    findings.append(_python_finding())
-    findings.extend(_binary_findings())
-    findings.append(_wvd_finding())
-    findings.append(_cookies_finding())
-    findings.append(_config_finding())
-    findings.append(_disk_finding())
-    return findings
+        result = subprocess.run(
+            [executable, "-version"], capture_output=True, text=True, timeout=15
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return Finding(
+            name, "warn", f"{name} presente pero no ejecutable", detail=str(exc), fix=fix
+        )
+    if result.returncode != 0:
+        return Finding(
+            name,
+            "warn",
+            f"{name} devolvio codigo {result.returncode}",
+            detail=(result.stderr or "").strip()[:200] or None,
+            fix=fix,
+        )
+    first = (result.stdout or result.stderr or "").strip().splitlines()
+    return Finding(name, "ok", f"{name} disponible", detail=first[0][:120] if first else None)
 
 
 def _python_finding() -> Finding:
+    version = sys.version.splitlines()[0]
     if sys.version_info >= MIN_PYTHON:
-        return Finding("python", "ok", f"Python {sys.version.splitlines()[0]}")
+        return Finding("python", "ok", f"Python {version}")
     return Finding(
         "python",
         "error",
-        f"Python {sys.version.splitlines()[0]} demasiado antiguo; se requiere >={'.'.join(map(str, MIN_PYTHON))}",
+        f"Python {version} demasiado antiguo (se requiere >=3.12)",
         fix="Actualiza Python a 3.12 o superior.",
     )
 
 
-def _binary_findings() -> list[Finding]:
-    findings: list[Finding] = []
-    for name, fix in BINARY_WINGET_FIX.items():
-        ok, detail = _binary_status(name)
-        if ok:
-            findings.append(Finding(name, "ok", f"{name} disponible", detail=detail))
-        else:
-            findings.append(Finding(name, "error", f"Binario no encontrado: {name}", fix=fix))
-    return findings
+def _path_finding(component: str, path: Path, status_if_missing: str, fix: str) -> Finding:
+    if not path.is_file():
+        return Finding(component, status_if_missing, f"No encontrado: {path}", fix=fix)
+    try:
+        with path.open("rb"):
+            pass
+    except OSError as exc:
+        return Finding(component, "error", f"No legible: {path}", detail=str(exc), fix=fix)
+    return Finding(component, "ok", f"Presente: {path}")
 
 
-def _wvd_finding() -> Finding:
-    wvd = wvd_path()
-    if wvd.is_file():
-        try:
-            with wvd.open("rb"):
-                pass
-        except OSError as exc:
-            return Finding(
-                "wvd",
-                "error",
-                f".wvd no legible: {wvd}",
-                detail=str(exc),
-                fix="Coloca un device.wvd válido en el directorio de configuración.",
-            )
-        return Finding("wvd", "ok", f".wvd legible: {wvd}")
-    return Finding(
-        "wvd",
-        "warn",
-        f".wvd no encontrado: {wvd} (se requiere para Widevine)",
-        fix="Coloca tu device.wvd en el directorio de configuración.",
-    )
-
-
-def _cookies_finding() -> Finding:
-    cp = cookies_path()
-    if cp.is_file():
-        return Finding("cookies", "ok", f"Cookies presentes: {cp}")
-    return Finding(
-        "cookies",
-        "warn",
-        f"Cookies no encontradas: {cp}",
-        fix="Ejecuta `allatu cookies <ruta>` para importar un archivo cookies.txt (formato Netscape).",
-    )
-
-
-def _config_finding() -> Finding:
-    cfg = config_path()
-    if cfg.is_file():
-        return Finding("config", "ok", f"Configuración presente: {cfg}")
-    return Finding(
-        "config",
-        "info",
-        f"Configuración no encontrada: {cfg} (se usarán valores por defecto)",
-    )
-
-
-def _disk_finding() -> Finding:
-    free = _free_bytes(config_dir())
-    if free < FREE_SPACE_MIN_BYTES:
-        return Finding(
-            "disk",
-            "error",
-            f"Menos de 2 GB libres en {config_dir()}",
-            detail=f"{free // (1024**3)} GB libres",
-            fix="Libera espacio en disco.",
+def preflight(settings: Settings | None = None) -> list[Finding]:
+    settings = settings or Settings.load()
+    findings = [_python_finding()]
+    findings += [_binary_finding(name, fix) for name, fix in BINARY_WINGET_FIX.items()]
+    findings.append(
+        _path_finding(
+            "wvd",
+            settings.wvd_path,
+            "warn",
+            "Coloca un device.wvd valido en la ruta configurada.",
         )
-    return Finding("disk", "ok", f"{free // (1024**3)} GB libres en {config_dir()}")
+    )
+    findings.append(
+        _path_finding(
+            "cookies",
+            settings.cookies_path,
+            "warn",
+            "Importa un cookies.txt (formato Netscape) desde Ajustes.",
+        )
+    )
+    findings.append(
+        Finding("config", "info" if not config_path().is_file() else "ok", f"Config: {config_path()}")
+    )
+    try:
+        free = shutil.disk_usage(settings.output_dir).free
+    except OSError:
+        free = shutil.disk_usage(config_dir()).free
+    if free < MIN_FREE_BYTES:
+        findings.append(
+            Finding(
+                "disk",
+                "error",
+                f"Menos de 2 GB libres en {settings.output_dir}",
+                detail=f"{free // (1024**3)} GB",
+                fix="Libera espacio en disco.",
+            )
+        )
+    else:
+        findings.append(Finding("disk", "ok", f"{free // (1024**3)} GB libres"))
+    return findings
 
 
 def has_errors(findings: list[Finding]) -> bool:
@@ -155,8 +123,6 @@ def has_errors(findings: list[Finding]) -> bool:
 
 
 def summary(findings: list[Finding]) -> tuple[int, int, int, int]:
-    ok = sum(1 for f in findings if f.status == "ok")
-    warn = sum(1 for f in findings if f.status == "warn")
-    error = sum(1 for f in findings if f.status == "error")
-    info = sum(1 for f in findings if f.status == "info")
-    return ok, warn, error, info
+    counts = {status: sum(1 for f in findings if f.status == status) for status in
+              ("ok", "warn", "error", "info")}
+    return counts["ok"], counts["warn"], counts["error"], counts["info"]
