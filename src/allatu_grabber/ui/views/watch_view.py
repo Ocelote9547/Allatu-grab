@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6 import QtCore, QtNetwork, QtWidgets
+from PySide6 import QtCore, QtGui, QtNetwork, QtWidgets
 
 from ...listing import Episode
 from ..theme import ICONS_DIR, MUTED
@@ -61,12 +61,11 @@ class WatchView(QtWidgets.QWidget):
         root.addLayout(sched)
 
         toggles = QtWidgets.QHBoxLayout()
-        toggles.setSpacing(24)
+        toggles.setSpacing(12)
         self._auto = ToggleSwitch()
         self._auto.toggled.connect(self.auto_download_changed.emit)
         toggles.addWidget(self._auto)
-        self._auto_label = QtWidgets.QLabel("Descarga automática")
-        toggles.addWidget(self._auto_label)
+        toggles.addWidget(QtWidgets.QLabel("Descarga automática"))
         toggles.addStretch(1)
         root.addLayout(toggles)
 
@@ -92,7 +91,7 @@ class WatchView(QtWidgets.QWidget):
         empty_layout = QtWidgets.QVBoxLayout(self._empty)
         empty_layout.setAlignment(QtCore.Qt.AlignCenter)
         icon = QtWidgets.QLabel()
-        icon.setPixmap(QtGui_icon("watch"))
+        icon.setPixmap(QtGui.QIcon(str(ICONS_DIR / "watch.svg")).pixmap(32, 32))
         icon.setAlignment(QtCore.Qt.AlignCenter)
         empty_layout.addWidget(icon)
         title = QtWidgets.QLabel("Sin coincidencias todavía")
@@ -107,7 +106,6 @@ class WatchView(QtWidgets.QWidget):
         hint.setWordWrap(True)
         empty_layout.addWidget(hint)
         root.addWidget(self._empty)
-        self._empty.setVisible(True)
 
     # ------------------------------------------------------------------ API
     def set_armed(self, armed: bool) -> None:
@@ -157,7 +155,8 @@ class WatchView(QtWidgets.QWidget):
     def _on_thumb(self, reply: QtNetwork.QNetworkReply) -> None:
         url = reply.request().url().toString()
         if reply.error() == QtNetwork.QNetworkReply.NoError:
-            pixmap = QtGui_pixmap(reply.readAll())
+            pixmap = QtGui.QPixmap()
+            pixmap.loadFromData(reply.readAll())
             for row_id, pending in list(self._pending.items()):
                 if pending != url:
                     continue
@@ -168,17 +167,3 @@ class WatchView(QtWidgets.QWidget):
                         widget.set_thumbnail(pixmap)
                         break
         reply.deleteLater()
-
-
-def QtGui_icon(name: str) -> object:
-    from PySide6 import QtGui
-
-    return QtGui.QPixmap(str(ICONS_DIR / f"{name}.svg"))
-
-
-def QtGui_pixmap(data: bytes) -> object:
-    from PySide6 import QtGui
-
-    pixmap = QtGui.QPixmap()
-    pixmap.loadFromData(data)
-    return pixmap
