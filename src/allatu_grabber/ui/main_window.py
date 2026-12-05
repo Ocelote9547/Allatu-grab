@@ -55,6 +55,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._client = build_client(core_settings.cookies_path)
         self._watch_manager = WatchManager(core_settings)
         self._grab_worker: GrabWorker | None = None
+        self._quit_requested = False
 
         # UI
         self._build_ui()
@@ -291,6 +292,9 @@ class MainWindow(QtWidgets.QMainWindow):
         # Ensure UI returns to idle
         if result.state == "done":
             self._download_view.set_done()
+        if self._quit_requested:
+            self._save_geometry()
+            QtWidgets.QApplication.quit()
 
     def _ensure_no_partial_file(self) -> None:
         """The core cleans its temp dir; ensure nothing lingers in output."""
@@ -536,9 +540,12 @@ class MainWindow(QtWidgets.QMainWindow):
             self._show_normal()
 
     def _quit_app(self) -> None:
+        self._quit_requested = True
+        self._watch_manager.disarm()
         if self._grab_worker is not None and self._grab_worker.isRunning():
             self._grab_worker.cancel()
-        self._watch_manager.disarm()
+            self._log_drawer.append("Cerrando tras cancelar la tarea en curso…", "INFO")
+            return
         self._save_geometry()
         QtWidgets.QApplication.quit()
 
