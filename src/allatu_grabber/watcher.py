@@ -1,9 +1,4 @@
-"""Watcher programado con APScheduler.
-
-Ejecuta ciclos de sondeo con jitter, guarda dentro del horario activo, deduplica
-por GUID visto, revalida la sesión cada N ciclos, aplica backoff ante fallos y
-emite eventos tipados (match, session_expired, error).
-"""
+"""Watcher programado: jitter, horario activo, dedupe por GUID y backoff."""
 
 from __future__ import annotations
 
@@ -19,7 +14,7 @@ from .config import Settings
 from .exceptions import GrabError
 from .listing import fetch_episodes
 from .match import score
-from .state import PollState, load_state, save_state
+from .state import load_state, save_state
 
 REVALIDATE_EVERY: int = 10
 
@@ -43,8 +38,7 @@ class Watcher:
         self._failures = 0
         self._lock = threading.Lock()
 
-    # ------------------------------------------------------------------ lifecycle
-    def start(self) -> BackgroundScheduler:
+    def start(self) -> None:
         self._scheduler = BackgroundScheduler()
         self._scheduler.add_job(
             self._poll,
@@ -56,7 +50,6 @@ class Watcher:
             next_run_time=datetime.now().astimezone(),
         )
         self._scheduler.start()
-        return self._scheduler
 
     def stop(self) -> None:
         if self._scheduler is not None:
@@ -66,72 +59,58 @@ class Watcher:
     def poll_once(self) -> None:
         self._poll()
 
-    # ------------------------------------------------------------------ poll cycle
     def _poll(self) -> None:
         with self._lock:
             self._cycle += 1
             cycle = self._cycle
-
         if not self._in_active_hours():
             return
-
         try:
-            state: PollState = load_state()
             episodes = fetch_episodes(self.settings.program_url, self.client)
-            locations = tuple(self.settings.locations)
-            keyword = self.settings.keyword
-            for ep in episodes:
-                if state.is_seen(ep.guid):
-                    continue
-                if score(ep, keyword=keyword, locations=locations) <= 0:
-                    continue
-                # Coincidencia: se persiste el GUID ANTES de notificar.
-                now = datetime.now().astimezone().isoformat()
-                state = state.mark(ep.guid, now)
-                save_state(state)
-                self._emit(
-                    "match",
-                    episode=ep,
-                    score=score(ep, keyword=keyword, locations=locations),
-                )
-                if self.settings.auto_download:
-                    try:
-                        self.grab_fn(ep.canonical_url, on_event=self.on_event)
-                    except GrabError as exc:
-                        self._emit("error", code=exc.code, message=exc.user_message, fix=exc.fix)
-                    except Exception as exc:  # no falla el ciclo por una descarga
-                        self._emit("error", code="network", message=str(exc))
-            if cycle % REVALIDATE_EVERY == 0:
-                self._revalidate_session()
-            with self._lock:
-                self._failures = 0
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code in (401, 403):
                 self._emit("session_expired", status=exc.response.status_code)
             else:
-                self._record_failure(exc)
-        except Exception as exc:  # noqa: BLE001
-            self._record_failure(exc)
+                self._failure(exc)
+            return
+        except httpx.RequestError as exc:
+            self._failure(exc)
+            return
 
-    def _revalidate_session(self) -> None:
+        state = load_state()
+        for episode in episodes:
+            if state.is_seen(episode.guid):
+                continue
+            points = score(episode, keyword=self.settings.keyword, locations=tuple(self.settings.locations))
+            if points <= 0:
+                continue
+            state = state.mark(episode.guid, datetime.now().astimezone().isoformat())
+            save_state(state)
+            self._emit("match", episode=episode, score=points)
+            if self.settings.auto_download:
+                threading.Thread(
+                    target=self._auto_download, args=(episode.canonical_url,), daemon=True
+                ).start()
+
+        with self._lock:
+            self._failures = 0
+        if cycle % REVALIDATE_EVERY == 0:
+            self._emit("heartbeat", cycle=cycle)
+
+    def _auto_download(self, url: str) -> None:
         try:
-            fetch_episodes(self.settings.program_url, self.client)
-        except httpx.HTTPStatusError as exc:
-            if exc.response.status_code in (401, 403):
-                self._emit("session_expired", status=exc.response.status_code)
-        except Exception:
-            pass  # fallo de red; se gestiona con el backoff del próximo ciclo
+            self.grab_fn(url, on_event=self.on_event, settings=self.settings)
+        except GrabError as exc:
+            self._emit("error", code=exc.code, message=exc.user_message, fix=exc.fix)
+        except Exception as exc:  # noqa: BLE001
+            self._emit("error", code="network", message=str(exc))
 
-    # ------------------------------------------------------------------ helpers
     def _in_active_hours(self) -> bool:
-        now = datetime.now().astimezone()
-        start = self.settings.active_hours_start
-        end = self.settings.active_hours_end
-        if start <= end:
-            return start <= now.hour < end
-        return now.hour >= start or now.hour < end
+        hour = datetime.now().astimezone().hour
+        start, end = self.settings.active_hours_start, self.settings.active_hours_end
+        return start <= hour < end if start <= end else hour >= start or hour < end
 
-    def _record_failure(self, exc: Exception) -> None:
+    def _failure(self, exc: Exception) -> None:
         self._emit("error", code="network", message=str(exc))
         with self._lock:
             self._failures += 1
@@ -139,12 +118,10 @@ class Watcher:
         backoff = min(self.settings.poll_interval_seconds * (2 ** min(failures - 1, 6)), 3600)
         if self._scheduler is not None:
             self._scheduler.reschedule_job(
-                "allatu_poll",
-                trigger=IntervalTrigger(seconds=backoff, jitter=min(60, backoff)),
+                "allatu_poll", trigger=IntervalTrigger(seconds=backoff, jitter=min(60, backoff))
             )
 
-    def _emit(self, etype: str, **extra: object) -> None:
-        event: dict[str, object] = {"type": etype, "ts": datetime.now().astimezone().isoformat()}
-        event = {**event, **extra}
-        if self.on_event is not None:
-            self.on_event(event)
+    def _emit(self, event_type: str, **extra: object) -> None:
+        event: dict[str, object] = {"type": event_type, "ts": datetime.now().astimezone().isoformat()}
+        event.update(extra)
+        self.on_event(event)
