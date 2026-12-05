@@ -1,4 +1,4 @@
-"""Worker threads wrapping the headless core without blocking the GUI."""
+"""Worker thread que envuelve el core sin bloquear la GUI."""
 
 from __future__ import annotations
 
@@ -12,64 +12,56 @@ from allatu_grabber.grab import GrabResult, grab
 
 
 class GrabWorker(QtCore.QThread):
-    """Runs a single grab job on a background thread.
-
-    Events from the core ``on_event`` callback are re-emitted through the
-    ``event`` signal so they are marshalled to the GUI thread (queued
-    connection). Cancellation is driven by ``cancel_event``.
-    """
-
-    started = QtCore.Signal()
-    event = QtCore.Signal(dict[str, object])
-    finished = QtCore.Signal(object)  # GrabResult
+    event = QtCore.Signal(dict)
+    finished_result = QtCore.Signal(object)  # GrabResult
 
     def __init__(
         self,
         url: str,
         *,
-        settings: Settings | None = None,
-        cancel_event: threading.Event | None = None,
+        settings: Settings,
+        max_height: int | None = None,
         license_url: str | None = None,
+        license_headers: dict[str, str] | None = None,
         default_kid: str | None = None,
+        pssh: str | None = None,
         key_override: dict[str, str] | None = None,
-        parent=None,
+        parent: QtCore.QObject | None = None,
     ) -> None:
         super().__init__(parent)
         self._url = url
         self._settings = settings
-        self._cancel_event = cancel_event or threading.Event()
+        self._max_height = max_height
         self._license_url = license_url
+        self._license_headers = license_headers or {}
         self._default_kid = default_kid
+        self._pssh = pssh
         self._key_override = key_override or {}
-        self._result: GrabResult | None = None
+        self._cancel = threading.Event()
 
-    # ------------------------------------------------------------------ run
     def run(self) -> None:
-        self.started.emit()
-
-        def on_event(evt: dict[str, object]) -> None:
-            # Marshal to GUI thread via a queued emission.
-            self.event.emit(evt)
-
+        result: GrabResult
         try:
-            self._result = grab(
+            result = grab(
                 self._url,
-                on_event=on_event,
-                cancel=self._cancel_event,
+                on_event=self.event.emit,
+                cancel=self._cancel,
                 settings=self._settings,
+                max_height=self._max_height,
                 license_url=self._license_url,
+                license_headers=self._license_headers,
                 default_kid=self._default_kid,
+                pssh_override=self._pssh,
                 key_override=self._key_override,
             )
-        except GrabError as exc:  # pragma: no cover - core classifies internally
-            self._result = GrabResult(state="failed", error=exc)
+        except GrabError as exc:
+            result = GrabResult(state="failed", error=exc)
         except Exception as exc:  # noqa: BLE001
-            self._result = GrabResult(
+            result = GrabResult(
                 state="failed",
-                error=GrabError("network", str(exc), "Revisa el archivo de log y vuelve a intentarlo."),
+                error=GrabError("network", str(exc), "Revisa el log y vuelve a intentarlo."),
             )
-        finally:
-            self.finished.emit(self._result)
+        self.finished_result.emit(result)
 
     def cancel(self) -> None:
-        self._cancel_event.set()
+        self._cancel.set()
