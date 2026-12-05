@@ -165,17 +165,26 @@ class WatchView(QtWidgets.QWidget):
         self._empty.setVisible(self._list.count() == 0)
 
     def set_poll_interval(self, seconds: int) -> None:
+        blocker = QtCore.QSignalBlocker(self._poll_spin)
         self._poll_spin.setValue(seconds)
+        del blocker
 
     def set_active_hours(self, start: int, end: int) -> None:
+        start_blocker = QtCore.QSignalBlocker(self._start_time)
+        end_blocker = QtCore.QSignalBlocker(self._end_time)
         self._start_time.setTime(QtCore.QTime(start, 0))
         self._end_time.setTime(QtCore.QTime(end, 0))
+        del start_blocker, end_blocker
 
     def set_auto_download(self, enabled: bool) -> None:
+        blocker = QtCore.QSignalBlocker(self._auto_dl_chk)
         self._auto_dl_chk.setChecked(enabled)
+        del blocker
 
     def set_notify_only(self, enabled: bool) -> None:
+        blocker = QtCore.QSignalBlocker(self._notify_chk)
         self._notify_chk.setChecked(enabled)
+        del blocker
 
     # ------------------------------------------------------------------ internal
     def _on_armed_clicked(self, checked: bool) -> None:
