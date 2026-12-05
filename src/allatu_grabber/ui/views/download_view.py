@@ -196,7 +196,9 @@ class DownloadView(QtWidgets.QWidget):
     def _pick_folder(self) -> None:
         directory = QtWidgets.QFileDialog.getExistingDirectory(self, "Seleccionar carpeta de salida")
         if directory:
-            self.set_output_dir(Path(directory))
+            path = Path(directory)
+            self.set_output_dir(path)
+            self.output_dir_changed.emit(path)
 
     def _toggle_advanced(self, checked: bool) -> None:
         self._advanced_panel.setVisible(checked)
