@@ -1,4 +1,4 @@
-"""Fábrica de cliente httpx con timeouts, UA y carga de cookies desde un archivo Netscape."""
+"""Fabrica de cliente httpx con timeouts, UA y carga de cookies Netscape."""
 
 from __future__ import annotations
 
@@ -13,35 +13,46 @@ USER_AGENT: Final = (
 )
 
 _NETSCAPE_FIELDS: Final = 7
+_HTTPONLY_PREFIX: Final = "#HttpOnly_"
 
 DEFAULT_TIMEOUT = httpx.Timeout(connect=10.0, read=30.0, write=30.0, pool=10.0)
 
 
+def _decode(raw: bytes) -> str:
+    for encoding in ("utf-8-sig", "utf-8", "latin-1"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", errors="replace")
+
+
 def load_netscape_cookies(path: Path) -> list[tuple[str, str, str, str]]:
-    """Parsea un cookies.txt (formato Netscape) a filas (domain, path, name, value)."""
+    """Parsea cookies.txt a filas (domain, path, name, value).
+
+    Las cookies HttpOnly llegan con el prefijo ``#HttpOnly_`` delante del
+    dominio. Se procesan como lineas normales: son justo las de sesion.
+    """
     rows: list[tuple[str, str, str, str]] = []
     try:
         raw = path.read_bytes()
     except OSError:
         return rows
-    text = ""
-    for enc in ("utf-8-sig", "utf-8", "latin-1"):
-        try:
-            text = raw.decode(enc)
-            break
-        except UnicodeDecodeError:
-            continue
-    else:
-        text = raw.decode("utf-8", errors="replace")
-    for line in text.splitlines():
+    for line in _decode(raw).splitlines():
         line = line.strip()
-        if not line or line.startswith("#"):
+        if not line:
+            continue
+        if line.startswith(_HTTPONLY_PREFIX):
+            line = line[len(_HTTPONLY_PREFIX) :]
+        elif line.startswith("#"):
             continue
         parts = line.split("\t")
         if len(parts) < _NETSCAPE_FIELDS:
             continue
         domain, _include, path_, _secure, _expires, name, value = parts[:_NETSCAPE_FIELDS]
-        rows.append((domain, path_, name, value))
+        if not name:
+            continue
+        rows.append((domain.lstrip("."), path_ or "/", name, value))
     return rows
 
 
@@ -57,7 +68,10 @@ def build_client(
     if cookies_path is not None and cookies_path.is_file():
         for domain, path_, name, value in load_netscape_cookies(cookies_path):
             try:
-                client.cookies.set(name, value, domain=domain or "", path=path_ or "/")
+                if domain:
+                    client.cookies.set(name, value, domain=domain, path=path_)
+                else:
+                    client.cookies.set(name, value)
             except (KeyError, ValueError, TypeError):
                 continue
     return client
