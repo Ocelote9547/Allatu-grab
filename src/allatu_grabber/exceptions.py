@@ -1,10 +1,4 @@
-"""Clasificación de fallos de las tareas de descarga (grab).
-
-Cada fallo lleva un código estable, un mensaje de usuario en español y una
-solución sugerida. Los códigos son los únicos permitidos:
-geo_block, session_expired, invalid_key, manifest_change, disk, network,
-cancelled.
-"""
+"""Fallos clasificados de una tarea de descarga."""
 
 from __future__ import annotations
 
@@ -22,7 +16,7 @@ GRAB_ERROR_CODES: Final[tuple[str, ...]] = (
 
 
 class GrabError(Exception):
-    """Fallo clasificado de una tarea de descarga."""
+    """Fallo clasificado. El codigo debe pertenecer a GRAB_ERROR_CODES."""
 
     def __init__(
         self,
@@ -31,6 +25,8 @@ class GrabError(Exception):
         fix: str,
         cause: Exception | None = None,
     ) -> None:
+        if code not in GRAB_ERROR_CODES:
+            raise ValueError(f"codigo de error desconocido: {code}")
         super().__init__(user_message)
         self.code = code
         self.user_message = user_message
@@ -38,4 +34,4 @@ class GrabError(Exception):
         self.cause = cause
 
     def __str__(self) -> str:
-        return f"[{self.code}] {self.user_message} (solución: {self.fix})"
+        return f"[{self.code}] {self.user_message} (solucion: {self.fix})"
