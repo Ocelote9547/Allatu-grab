@@ -17,6 +17,7 @@ class DownloadView(QtWidgets.QWidget):
     #  "default_kid": str, "key_override": dict}
     start_download = QtCore.Signal(dict)
     cancel_download = QtCore.Signal()
+    output_dir_changed = QtCore.Signal(object)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
