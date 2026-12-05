@@ -1,0 +1,67 @@
+[project]
+name = "allatu-grabber"
+version = "1.0.0"
+description = "Núcleo headless para grabar episodios Widevine de ¡Allá tu! (Mediaset Infinity / Telecinco)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx==0.29.0",
+    "yt-dlp==2026.11.23",
+    "pywidevine==1.9.0",
+    "APScheduler==3.11.3",
+    "winotify==1.1.0",
+    "pydantic-settings==2.16.4",
+    "pydantic==2.14.4",
+    "structlog==26.1.0",
+    "PySide6==6.12.1",
+]
+
+[project.scripts]
+allatu = "allatu_grabber.cli:main"
+allatu-gui = "allatu_grabber.ui.app:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pytest-mock==3.17.0",
+    "mypy==2.4.1",
+    "ruff==0.17.6",
+]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+src = ["src"]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "C4", "UP", "PIE", "PERF", "TRY", "DTZ", "PLR", "RUF"]
+ignore = ["E501", "B008", "B018", "UP007", "UP037", "TRY300", "TRY003", "PLR0913", "PLR0915", "RUF100"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+warn_unused_ignores = false
+
+[[tool.mypy.overrides]]
+module = "allatu_grabber.ui.*"
+disable_error_code = [
+    "no-untyped-def",
+    "attr-defined",
+    "call-overload",
+    "assignment",
+    "has-type",
+    "return-value",
+    "arg-type",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

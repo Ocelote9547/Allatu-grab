@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+*.egg
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Tooling artifacts
+mypy_errors.txt
+
+# Secrets / per-user data (never commit)
+*.wvd
+cookies.txt
+.cookies
+.env
+.env.*
+config.json
+state.json
+*.log
+*.key
+*.pem
+
+# Downloaded outputs
+*.mp4
+*.mkv
+*.part
+*.tmp
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
