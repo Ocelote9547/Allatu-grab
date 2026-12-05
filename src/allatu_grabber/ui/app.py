@@ -1,4 +1,4 @@
-"""Application entry point: QApplication, theme, logging bridge, main window."""
+"""Punto de entrada: QApplication, tema, puente de logging y ventana."""
 
 from __future__ import annotations
 
@@ -7,65 +7,53 @@ import sys
 
 from PySide6 import QtCore, QtWidgets
 
+from allatu_grabber.config import Settings
 from allatu_grabber.logging_setup import setup as setup_logging
 from allatu_grabber.ui.main_window import MainWindow
-from allatu_grabber.ui.theme import THEME_QSS
-
-_APP: QtWidgets.QApplication | None = None
 
 
 class QtLogHandler(logging.Handler):
-    """Forwards stdlib log records to the main window's log drawer."""
-
-    def __init__(self, on_record) -> None:
+    def __init__(self, sink) -> None:
         super().__init__()
-        self._on_record = on_record
+        self._sink = sink
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
-            msg = self.format(record)
-            level = record.levelname
-            # Marshal to GUI thread
-            QtCore.QMetaObject.invokeMethod(
-                self, "_emit_record", QtCore.Qt.QueuedConnection,
-                QtCore.Q_ARG(str, msg), QtCore.Q_ARG(str, level),
-            )
+            message = self.format(record)
         except Exception:  # noqa: BLE001
-            pass
+            return
+        QtCore.QMetaObject.invokeMethod(
+            self,
+            "_push",
+            QtCore.Qt.QueuedConnection,
+            QtCore.Q_ARG(str, message),
+            QtCore.Q_ARG(str, record.levelname),
+        )
 
     @QtCore.Slot(str, str)
-    def _emit_record(self, msg: str, level: str) -> None:
-        self._on_record(msg, level)
+    def _push(self, message: str, level: str) -> None:
+        self._sink(message, level)
 
 
 def main() -> int:
-    global _APP
-    _APP = QtWidgets.QApplication(sys.argv)
-    _APP.setApplicationName("Allatu Grabber")
-    _APP.setOrganizationName("allatu-grabber")
-    _APP.setQuitOnLastWindowClosed(False)
+    app = QtWidgets.QApplication(sys.argv)
+    app.setApplicationName("Allatu Grabber")
+    app.setOrganizationName("allatu-grabber")
+    app.setQuitOnLastWindowClosed(False)
+    app.setStyle("Fusion")
 
-    setup_logging(level="INFO")
-
-    # Dark theme
-    if THEME_QSS.is_file():
-        _APP.setStyleSheet(THEME_QSS.read_text(encoding="utf-8"))
-
+    setup_logging()
     window = MainWindow()
 
-    # Bridge stdlib logging → log drawer
-    handler = QtLogHandler(window._log_drawer.append)
+    handler = QtLogHandler(window._log.append)
     handler.setFormatter(logging.Formatter("%(message)s"))
     logging.getLogger().addHandler(handler)
 
-    start_minimized = window._settings.value("startMinimizedToTray", False)
-    if str(start_minimized).lower() == "true":
+    if Settings.load().start_minimized_to_tray:
         window._tray.show()
-        window.hide()
     else:
         window.show()
-
-    return _APP.exec()
+    return app.exec()
 
 
 if __name__ == "__main__":
