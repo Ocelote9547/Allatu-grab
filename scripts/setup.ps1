@@ -14,85 +14,64 @@
 
 [CmdletBinding()]
 param(
-    # Directorio del entorno virtual.
     [string]$VenvDir = ".venv",
-
-    # No instalar dependencias (solo crear el venv y verificar binarios).
     [switch]$NoDeps
 )
 
 $ErrorActionPreference = "Stop"
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
-$repoRoot = Resolve-Path (Join-Path $scriptDir "..")
+$repoRoot = (Resolve-Path (Join-Path $scriptDir "..")).Path
 
-Write-Host "== allatu-grabber: setup del entorno ==" -ForegroundColor Cyan
+# Deteccion de Windows valida en PS 5.1 y en PS 7+.
+$onWindows = if ($null -ne $env:OS -and $env:OS -eq "Windows_NT") { $true } else { $false }
+if (-not $onWindows) { $onWindows = ($PSVersionTable.PSVersion.Major -lt 6) -or $IsWindows }
 
-# ------------------------------------------------------------------ 1. venv
-if (-not (Test-Path (Join-Path $VenvDir "Scripts" "Activate.ps1"))) {
+Write-Host "== allatu-grabber: setup ==" -ForegroundColor Cyan
+
+if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
+    Write-Host "Python no esta en el PATH. Instala Python 3.12+ y reintenta." -ForegroundColor Red
+    exit 1
+}
+
+$venvPython = if ($onWindows) { Join-Path $VenvDir "Scripts\python.exe" } else { Join-Path $VenvDir "bin/python" }
+
+if (-not (Test-Path $venvPython)) {
     Write-Host "Creando entorno virtual en $VenvDir ..."
     python -m venv $VenvDir
 } else {
-    Write-Host "Entorno virtual ya presente en $VenvDir."
+    Write-Host "El entorno virtual ya existe."
 }
 
-# Ruta del pip/python del venv.
-if ($IsWindows) {
-    $venvPython = Join-Path $VenvDir "Scripts" "python.exe"
-    $venvPip = Join-Path $VenvDir "Scripts" "pip.exe"
-    $activate = Join-Path $VenvDir "Scripts" "Activate.ps1"
-} else {
-    $venvPython = Join-Path $VenvDir "bin" "python"
-    $venvPip = Join-Path $VenvDir "bin" "pip"
-    $activate = Join-Path $VenvDir "bin" "activate"
-}
-
-# ------------------------------------------------------------------ 2. dependencias
 if (-not $NoDeps) {
-    Write-Host "Actualizando pip e instalando dependencias (esto puede tardar) ..."
     & $venvPython -m pip install --upgrade pip
-    & $venvPip install -e "$repoRoot[dev]"
+    & $venvPython -m pip install -e "$repoRoot[dev]"
 }
 
-# ------------------------------------------------------------------ 3. binarios externos
-Write-Host "`nVerificando binarios externos en el PATH ..."
+Write-Host "`nVerificando binarios externos ..."
 $binaries = @(
-    @{ Name = "ffmpeg";   Fix = "winget install ffmpeg" },
-    @{ Name = "ffprobe";  Fix = "winget install ffmpeg" },
-    @{ Name = "mp4decrypt"; Fix = "winget install -e --id AxiomaticSystems.Bento4" },
+    @{ Name = "ffmpeg";     Fix = "winget install -e --id Gyan.FFmpeg" },
+    @{ Name = "ffprobe";    Fix = "winget install -e --id Gyan.FFmpeg" },
+    @{ Name = "mp4decrypt"; Fix = "winget install -e --id AxiomaticSystems.Bento4" }
 )
 
 $missing = @()
-foreach ($b in $binaries) {
-    $cmd = Get-Command $b.Name -ErrorAction SilentlyContinue
-    if ($cmd) {
-        $version = ""
-        try {
-            $version = ($cmd | Select-Object -First 1).Version
-        } catch {}
-        Write-Host "  [OK] $($b.Name)  ($version)" -ForegroundColor Green
+foreach ($binary in $binaries) {
+    if (Get-Command $binary.Name -ErrorAction SilentlyContinue) {
+        Write-Host "  [OK] $($binary.Name)" -ForegroundColor Green
     } else {
-        Write-Host "  [FALTA] $($b.Name)  ->  $($b.Fix)" -ForegroundColor Yellow
-        $missing += $b.Name
+        Write-Host "  [FALTA] $($binary.Name) -> $($binary.Fix)" -ForegroundColor Yellow
+        $missing += $binary.Name
     }
 }
 
 if ($missing -contains "mp4decrypt") {
-    Write-Host "`nmp4decrypt viene incluido en Bento4 (Axiomatic Systems)." -ForegroundColor Cyan
-    Write-Host "  Descarga directa: https://www.bento4.com/downloads/" -ForegroundColor Cyan
-    Write-Host "  O v\u00eda winget:   winget install -e --id AxiomaticSystems.Bento4" -ForegroundColor Cyan
+    Write-Host "`nmp4decrypt viene en Bento4: https://www.bento4.com/downloads/" -ForegroundColor Cyan
 }
-
 if ($missing.Count -gt 0) {
-    Write-Host "`nAlgunos binarios est\u00e1n faltando. Instalalos antes de usar `grab`." -ForegroundColor Yellow
-} else {
-    Write-Host "`nTodos los binarios est\u00e1n disponibles." -ForegroundColor Green
+    Write-Host "`nFaltan binarios. Instalalos antes de descargar." -ForegroundColor Yellow
+    exit 1
 }
 
-# ------------------------------------------------------------------ 4. fin
-Write-Host "`nPara activar el entorno:" -ForegroundColor Cyan
-if ($IsWindows) {
-    Write-Host "  .\$VenvDir\Scripts\Activate.ps1"
-} else {
-    Write-Host "  source $VenvDir/bin/activate"
-}
-Write-Host "Luego: python -m allatu_grabber --help  o  allatu --help" -ForegroundColor Cyan
+Write-Host "`nEntorno listo. Activa con:" -ForegroundColor Cyan
+if ($onWindows) { Write-Host "  .\$VenvDir\Scripts\Activate.ps1" } else { Write-Host "  source $VenvDir/bin/activate" }
+Write-Host "Luego: allatu --selftest"
