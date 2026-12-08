@@ -28,6 +28,7 @@ from ..state import State
 from .theme import icon
 from .views.download_view import DownloadView
 from .views.settings_view import SettingsView
+from .views.tutorial_view import TutorialView
 from .views.watch_view import WatchView
 from .watch_worker import WatchWorker
 from .widgets import Chip, StatusBar, ToastManager
@@ -143,9 +144,15 @@ class MainWindow(QWidget):
         self.btn_download = self._nav_button("download", "Descargas", 0)
         self.btn_watch = self._nav_button("watch", "Vigilancia", 1)
         self.btn_settings = self._nav_button("settings", "Ajustes", 2)
+        self.btn_tutorial = self._nav_button("info", "Tutorial", 3)
         self.btn_download.setChecked(True)
 
-        for btn in (self.btn_download, self.btn_watch, self.btn_settings):
+        for btn in (
+            self.btn_download,
+            self.btn_watch,
+            self.btn_settings,
+            self.btn_tutorial,
+        ):
             s_lay.addWidget(btn)
         s_lay.addStretch(1)
 
@@ -183,10 +190,12 @@ class MainWindow(QWidget):
         self.download_view = DownloadView()
         self.watch_view = WatchView()
         self.settings_view = SettingsView()
+        self.tutorial_view = TutorialView()
 
         self.stack.addWidget(self.download_view)
         self.stack.addWidget(self.watch_view)
         self.stack.addWidget(self.settings_view)
+        self.stack.addWidget(self.tutorial_view)
 
         c_lay.addWidget(self.stack, 1)
 
@@ -204,6 +213,7 @@ class MainWindow(QWidget):
         self.btn_download.clicked.connect(lambda: self._switch(0))
         self.btn_watch.clicked.connect(lambda: self._switch(1))
         self.btn_settings.clicked.connect(lambda: self._switch(2))
+        self.btn_tutorial.clicked.connect(lambda: self._switch(3))
 
         # download
         self.download_view.start_download.connect(self._start_download)
@@ -240,11 +250,12 @@ class MainWindow(QWidget):
         for btn in (self.btn_download, self.btn_watch, self.btn_settings):
             btn.setChecked(btn.property("viewIndex") == index)
         self.stack.setCurrentIndex(index)
-        titles = ["Descargas", "Vigilancia", "Ajustes"]
+        titles = ["Descargas", "Vigilancia", "Ajustes", "Tutorial"]
         subs = [
             "Descarga un episodio de ¡Allá tú! por su URL.",
             "Vigila el listado buscando a Marc de Lleida.",
             "Configura cookies, .wvd y rutas de salida.",
+            "Cómo conseguir cookies.txt, .wvd y los binarios necesarios.",
         ]
         self.view_title.setText(titles[index])
         self.view_sub.setText(subs[index])

@@ -1,1 +1,5 @@
-"""UI views (Download, Watch, Settings)."""
+"""UI views (Download, Watch, Settings, Tutorial)."""
+
+from .tutorial_view import TutorialView
+
+__all__ = ["TutorialView"]
