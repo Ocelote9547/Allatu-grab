@@ -4,4 +4,6 @@ __pycache__/
 .env
 config.json
 state.json
+cookies.txt
+*.wvd
 *.log
