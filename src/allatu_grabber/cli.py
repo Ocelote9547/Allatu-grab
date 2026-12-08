@@ -8,10 +8,12 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import Any, Optional
 
 from . import env, logging_setup
 from .config import AppSettings
 from .grab import grab
+from .listing import fetch_episodes
 from .notify import Notifier
 from .state import State
 from .watcher import EpisodeWatcher
@@ -26,6 +28,11 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_pre = sub.add_parser("preflight", help="Comprueba entorno y binarios")
     p_pre.add_argument("--log-file", default=None)
+    p_pre.add_argument(
+        "--selftest",
+        action="store_true",
+        help="Preflight más una obtención en seco del listado (sin descargar).",
+    )
 
     p_grab = sub.add_parser("grab", help="Descarga un episodio por URL")
     p_grab.add_argument("url")
@@ -47,7 +54,7 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _event_printer(event: dict) -> None:
+def _event_printer(event: dict[str, Any]) -> None:
     ev = event.get("event", "")
     if ev == "state_change":
         print(f"[estado] {event.get('state')}", end="")
@@ -92,6 +99,21 @@ def cmd_preflight(args: argparse.Namespace) -> int:
         print("\nPreflight fallido. Resuelve los errores marcados con !! antes de usar la app.")
         return 1
     print("\nPreflight OK.")
+
+    if getattr(args, "selftest", False):
+        # Dry listing fetch: verifica red y acceso al feed sin descargar nada.
+        print("\nObteniendo listado (seco)...")
+        try:
+            episodes = fetch_episodes(max_pages=1)
+        except Exception as exc:  # red/feed: se informa y se falla con código
+            print(f"  [FALLA] No se pudo obtener el listado: {exc}")
+            print("  Comprueba tu conexión a internet y el acceso a mediasetinfinity.es.")
+            return 1
+        if not episodes:
+            print("  [FALLA] El listado está vacío o no se pudo parsear.")
+            print("  El feed de theplatform puede haber cambiado; revisa mediaset.py.")
+            return 1
+        print(f"  [OK] Listado obtenido: {len(episodes)} episodio(s) en la primera página.")
     return 0
 
 
@@ -180,7 +202,7 @@ def cmd_state(args: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv=None) -> int:
+def main(argv: Optional[list[str]] = None) -> int:
     logging_setup.setup(level="WARNING")
     parser = _build_parser()
     args = parser.parse_args(argv)

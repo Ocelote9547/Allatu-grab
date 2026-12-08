@@ -33,15 +33,16 @@ class ConfigFileSource(PydanticBaseSettingsSource):
     def __init__(self, settings_cls: type[BaseSettings]) -> None:
         super().__init__(settings_cls)
         env_file = os.environ.get("ALLATU_CONFIG_FILE", "").strip()
+        config_dir = Path(os.environ.get("ALLATU_CONFIG_DIR", _default_config_dir()))
         self.config_path = Path(env_file) if env_file else (
-            _default_config_dir() / "config.json"
+            config_dir / "config.json"
         )
         self._data: dict[str, Any] = {}
         self._load()
 
     def _load(self) -> None:
         try:
-            with open(self.config_path, "r", encoding="utf-8") as fh:
+            with open(self.config_path, encoding="utf-8") as fh:
                 self._data = json.load(fh) or {}
         except FileNotFoundError:
             self._data = {}
@@ -94,7 +95,9 @@ class AppSettings(BaseSettings):
     # ---- grab ----
     request_timeout: float = Field(default=30.0, description="Timeout de peticiones HTTP (segundos).")
     max_retries: int = Field(default=3, ge=0, description="Reintentos con backoff exponencial (red/licencia).")
-    min_free_space_gb: float = Field(default=2.0, ge=0.0, description="Espacio libre minimo en GB para iniciar un grab.")
+    min_free_space_gb: float = Field(
+        default=2.0, ge=0.0, description="Espacio libre mínimo en GB para iniciar un grab."
+    )
 
     model_config = {
         "env_prefix": "ALLATU_",
@@ -111,7 +114,10 @@ class AppSettings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        return init_settings, ConfigFileSource(settings_cls), env_settings
+        # Prioridad: variables de entorno > config.json > valores por defecto.
+        # En pydantic-settings v2, las fuentes anteriores en la tupla prevalecen
+        # sobre las posteriores, por tanto env_settings va antes de ConfigFileSource.
+        return init_settings, env_settings, ConfigFileSource(settings_cls)
 
     def config_dir(self) -> Path:
         """Directorio donde vive config.json y state.json."""

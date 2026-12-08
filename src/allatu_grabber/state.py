@@ -31,10 +31,10 @@ class State:
         self._loaded = False
 
     # ------------------------------------------------------------------ load
-    def load(self) -> "State":
+    def load(self) -> State:
         """Carga el estado desde disco (no falla si falta o esta corrupto)."""
         try:
-            with open(self.path, "r", encoding="utf-8") as fh:
+            with open(self.path, encoding="utf-8") as fh:
                 data = json.load(fh) or {}
         except FileNotFoundError:
             data = {}
@@ -95,7 +95,7 @@ class State:
         self.newest_guid = None
         self.last_poll = None
         try:
-            self.path.unlink(missing_ok=True)  # type: ignore[attr-defined]
+            self.path.unlink(missing_ok=True)
         except TypeError:  # pragma: no cover - Python < 3.8 compat
             if self.path.exists():
                 self.path.unlink()

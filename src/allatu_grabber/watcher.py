@@ -9,14 +9,15 @@ Todo sincrono; apto para envolverse en un hilo por la futura capa Qt.
 
 from __future__ import annotations
 
-import random
 import threading
 import time
+from collections.abc import Callable
 from datetime import datetime
-from typing import Callable, Optional
+from pathlib import Path
+from typing import Any, Optional
 
-from apscheduler.schedulers.background import BackgroundScheduler
-from apscheduler.triggers.interval import IntervalTrigger
+from apscheduler.schedulers.background import BackgroundScheduler  # type: ignore[import-untyped]
+from apscheduler.triggers.interval import IntervalTrigger  # type: ignore[import-untyped]
 
 from . import listing, match
 from .config import AppSettings
@@ -36,8 +37,8 @@ class EpisodeWatcher:
         self,
         *,
         settings: Optional[AppSettings] = None,
-        state_path=None,
-        on_event: Optional[Callable[[dict], None]] = None,
+        state_path: str | Path | None = None,
+        on_event: Optional[Callable[[dict[str, Any]], None]] = None,
         notifier: Optional[Notifier] = None,
     ) -> None:
         self.settings = settings or AppSettings()
@@ -51,8 +52,8 @@ class EpisodeWatcher:
         self._backoff_until = 0.0
 
     # ------------------------------------------------------------ helpers
-    def _emit(self, kind: str, **extra) -> None:
-        event = {"event": kind, "ts": time.time(), **extra}
+    def _emit(self, event_type: str, **extra: Any) -> None:
+        event = {"event": event_type, "ts": time.time(), **extra}
         if self.on_event:
             try:
                 self.on_event(event)
@@ -93,7 +94,7 @@ class EpisodeWatcher:
             self._emit(WatchEvent.SESSION_EXPIRED, message="Sesion posiblemente expirada (sin cookies).")
 
     # ------------------------------------------------------------ poll
-    def poll_once(self) -> dict:
+    def poll_once(self) -> dict[str, Any]:
         """Ejecuta un poll: lista, filtra por seen, busca matches."""
         summary = {"checked": 0, "matches": 0, "downloaded": 0, "skipped_seen": 0}
         try:

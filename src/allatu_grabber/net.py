@@ -52,7 +52,6 @@ def load_netscape_cookies(jar: httpx.Cookies, cookies_path: Path | str) -> int:
                 value,
                 domain=domain,
                 path=path_ or "/",
-                secure=secure.lower() == "true",
             )
             loaded += 1
         except Exception:  # pragma: no cover - defensive, nunca rompe el cliente

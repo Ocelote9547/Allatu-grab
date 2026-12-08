@@ -578,7 +578,7 @@ class MainWindow(QWidget):
         self._switch(int(view))
 
     # ------------------------------------------------------------------ window events
-    def closeEvent(self, event) -> None:
+    def closeEvent(self, event) -> None:  # noqa: N802 - nombre impuesto por Qt
         self._save_state()
         if not self.tray.isVisible():
             event.accept()
@@ -588,5 +588,5 @@ class MainWindow(QWidget):
         self.hide()
         self.toast_mgr.show("info", "Allatu Grabber", "Minimizado a la bandeja del sistema.")
 
-    def showEvent(self, event) -> None:
+    def showEvent(self, event) -> None:  # noqa: N802 - nombre impuesto por Qt
         super().showEvent(event)

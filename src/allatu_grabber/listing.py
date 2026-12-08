@@ -9,7 +9,10 @@ Campos normalizados: guid, date, title, description, thumbnail URL, canonical UR
 
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
+from typing import Any
+
+import httpx
 
 from . import mediaset
 from .net import new_client
@@ -39,7 +42,7 @@ class Episode:
         return f"Episode(guid={self.guid!r}, date={self.date!r}, title={self.title!r})"
 
 
-def _parse_entry(entry: dict) -> Episode:
+def _parse_entry(entry: dict[str, Any]) -> Episode:
     guid = str(entry.get("guid") or "")
     title = str(entry.get("title") or "")
     description = str(entry.get("description") or entry.get("longDescription") or "")
@@ -64,7 +67,7 @@ def _parse_entry(entry: dict) -> Episode:
 def fetch_episodes(
     *,
     seen_guids: Iterable[str] | None = None,
-    client=None,
+    client: httpx.Client | None = None,
     max_pages: int = 50,
 ) -> list[Episode]:
     """Descarga paginas del feed y devuelve episodios normalizados.

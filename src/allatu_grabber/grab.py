@@ -26,15 +26,15 @@ import subprocess
 import threading
 import time
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Any, Optional, cast
 
-import yt_dlp
+import yt_dlp  # type: ignore[import-untyped]
 
 from . import mediaset
 from .config import AppSettings
-from .env import run_preflight
 
 # --------------------------------------------------------------------------- consts
 GB = 1024 ** 3
@@ -103,7 +103,7 @@ class AllatuGrabError(Exception):
         self.recoverable = recoverable
         super().__init__(self.user_message_es)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "code": self.code,
             "user_message_es": self.user_message_es,
@@ -119,10 +119,13 @@ class GrabResult:
     output_path: Optional[Path] = None
     state: str = STATE_QUEUED
     error: Optional[AllatuGrabError] = None
-    events: list[dict] = field(default_factory=list)
+    events: list[dict[str, Any]] = field(default_factory=list)
 
 
-def _emit(on_event: Optional[Callable[[dict], None]], event: dict) -> None:
+def _emit(
+    on_event: Optional[Callable[[dict[str, Any]], None]],
+    event: dict[str, Any],
+) -> None:
     if on_event:
         try:
             on_event(event)
@@ -137,12 +140,12 @@ def _check_cancel(cancel_event: Optional[threading.Event]) -> None:
 
 
 def _retry(
-    fn: Callable,
+    fn: Callable[[], dict[str, Any]],
     *,
     max_retries: int = 3,
     base_delay: float = 1.0,
     network_only: bool = True,
-) -> object:
+) -> dict[str, Any]:
     """Reintentos con backoff exponencial solo para red/licencia.
 
     Nunca se reintenta una excepcion AllatuGrabError de tipo invalid_key.
@@ -202,11 +205,11 @@ def _ensure_disk_space(output_dir: Path) -> None:
         )
 
 
-def _run(cmd: list[str], timeout: float = 120.0) -> subprocess.CompletedProcess:
+def _run(cmd: list[str], timeout: float = 120.0) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
 
 
-def _ffprobe(path: Path) -> dict:
+def _ffprobe(path: Path) -> dict[str, Any]:
     """Devuelve informacion de streams/duracion con ffprobe o lanza network/manifest."""
     proc = _run(
         [
@@ -218,12 +221,12 @@ def _ffprobe(path: Path) -> dict:
     if proc.returncode != 0:
         raise AllatuGrabError(CLASS_MANIFEST_CHANGE, detail=proc.stderr.strip())
     import json
-    return json.loads(proc.stdout or "{}")
+    return cast("dict[str, Any]", json.loads(proc.stdout or "{}"))
 
 
-def _extract_info(client_cookies: Optional[Path], url: str) -> dict:
+def _extract_info(client_cookies: Optional[Path], url: str) -> dict[str, Any]:
     """Extrae info del episodio con yt-dlp (sin descargar)."""
-    ydl_opts = {
+    ydl_opts: dict[str, Any] = {
         "quiet": True,
         "no_warnings": True,
         "skip_download": True,
@@ -231,10 +234,10 @@ def _extract_info(client_cookies: Optional[Path], url: str) -> dict:
     if client_cookies and client_cookies.exists():
         ydl_opts["cookiefile"] = str(client_cookies)
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        return ydl.extract_info(url, download=False)
+        return cast("dict[str, Any]", ydl.extract_info(url, download=False))
 
 
-def _is_drm(info: dict) -> bool:
+def _is_drm(info: dict[str, Any]) -> bool:
     """Detecta si el episodio esta protegido por Widevine/DRM."""
     for fmt in info.get("formats") or []:
         if fmt.get("protected") or "widevine" in str(fmt.get("format_id", "")).lower():
@@ -256,7 +259,7 @@ class GrabJob:
         wvd_path: Optional[Path] = None,
         license_url: Optional[str] = None,
         kid: Optional[str] = None,
-        on_event: Optional[Callable[[dict], None]] = None,
+        on_event: Optional[Callable[[dict[str, Any]], None]] = None,
         cancel_event: Optional[threading.Event] = None,
     ) -> None:
         self.url = url
@@ -279,14 +282,16 @@ class GrabJob:
         self._started = time.time()
 
     # ------------------------------------------------------------------ events
-    def _state(self, new_state: str, **extra) -> None:
+    def _state(self, new_state: str, **extra: Any) -> None:
         self.state = new_state
         _emit(
             self.on_event,
             {"event": "state_change", "state": new_state, **extra},
         )
 
-    def _progress(self, message: str, percent: Optional[float] = None, **extra) -> None:
+    def _progress(
+        self, message: str, percent: Optional[float] = None, **extra: Any
+    ) -> None:
         _emit(
             self.on_event,
             {"event": "progress", "state": self.state, "message": message,
@@ -306,7 +311,7 @@ class GrabJob:
                 detail=f"Host: {host}. Solo se admite mediasetinfinity.es.",
             )
 
-    def _resolve(self) -> dict:
+    def _resolve(self) -> dict[str, Any]:
         _check_cancel(self.cancel_event)
         self._progress("Resolviendo pagina canonica del episodio...", 5)
         info = _retry(
@@ -323,7 +328,7 @@ class GrabJob:
             raise AllatuGrabError(CLASS_MANIFEST_CHANGE, detail="No se obtuvo GUID del episodio")
         return info
 
-    def _download(self, info: dict) -> Path:
+    def _download(self, info: dict[str, Any]) -> Path:
         self._state(STATE_DOWNLOADING)
         _check_cancel(self.cancel_event)
         self._ensure_temp_dir()
@@ -340,9 +345,10 @@ class GrabJob:
         self.temp_dir = base / f"job_{int(self._started * 1000)}"
         self.temp_dir.mkdir(parents=True, exist_ok=True)
 
-    def _download_direct(self, info: dict) -> Path:
+    def _download_direct(self, info: dict[str, Any]) -> Path:
+        assert self.temp_dir is not None
         out_tmpl = str(self.temp_dir / "%(id)s.%(ext)s")
-        ydl_opts = {
+        ydl_opts: dict[str, Any] = {
             "quiet": True,
             "no_warnings": True,
             "outtmpl": out_tmpl,
@@ -351,7 +357,7 @@ class GrabJob:
         if self.cookies_path and self.cookies_path.exists():
             ydl_opts["cookiefile"] = str(self.cookies_path)
 
-        def hook(d: dict) -> None:
+        def hook(d: dict[str, Any]) -> None:
             _check_cancel(self.cancel_event)
             if d.get("status") == "downloading":
                 total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
@@ -370,10 +376,10 @@ class GrabJob:
         except Exception as exc:
             msg = str(exc).lower()
             if "geo" in msg or "unavailable" in msg:
-                raise AllatuGrabError(CLASS_GEO_BLOCK, detail=str(exc))
+                raise AllatuGrabError(CLASS_GEO_BLOCK, detail=str(exc)) from exc
             if "cookie" in msg or "sign in" in msg or "login" in msg:
-                raise AllatuGrabError(CLASS_SESSION_EXPIRED, detail=str(exc))
-            raise AllatuGrabError(CLASS_NETWORK, detail=str(exc))
+                raise AllatuGrabError(CLASS_SESSION_EXPIRED, detail=str(exc)) from exc
+            raise AllatuGrabError(CLASS_NETWORK, detail=str(exc)) from exc
 
         _check_cancel(self.cancel_event)
         files = list(self.temp_dir.iterdir())
@@ -381,11 +387,12 @@ class GrabJob:
             raise AllatuGrabError(CLASS_NETWORK, detail="yt-dlp no produjo archivo")
         return files[0]
 
-    def _download_drm_tracks(self, info: dict) -> Path:
+    def _download_drm_tracks(self, info: dict[str, Any]) -> Path:
         """Descarga pistas por separado (VERIFICAR EN VIVO: formatos DRM)."""
+        assert self.temp_dir is not None
         self._progress("Descargando pistas DRM por separado...", 25)
         # VERIFICAR EN VIVO: seleccionar formatos video/audio con --allow-unplayable-formats
-        ydl_opts = {
+        ydl_opts: dict[str, Any] = {
             "quiet": True,
             "no_warnings": True,
             "outtmpl": str(self.temp_dir / "%(id)s_%(format_id)s.%(ext)s"),
@@ -394,7 +401,7 @@ class GrabJob:
         if self.cookies_path and self.cookies_path.exists():
             ydl_opts["cookiefile"] = str(self.cookies_path)
 
-        def hook(d: dict) -> None:
+        def hook(d: dict[str, Any]) -> None:
             _check_cancel(self.cancel_event)
             if d.get("status") == "downloading":
                 total = d.get("total_bytes") or 0
@@ -409,7 +416,7 @@ class GrabJob:
         except AllatuGrabError:
             raise
         except Exception as exc:
-            raise AllatuGrabError(CLASS_NETWORK, detail=str(exc))
+            raise AllatuGrabError(CLASS_NETWORK, detail=str(exc)) from exc
 
         _check_cancel(self.cancel_event)
         files = list(self.temp_dir.iterdir())
@@ -418,19 +425,19 @@ class GrabJob:
         return files[0]  # se reencuentra en decrypting/remuxing
 
     # ---------------------------------------------------------------- keys
-    def _acquire_keys(self, info: dict) -> dict:
+    def _acquire_keys(self, info: dict[str, Any]) -> dict[str, Any]:
         self._state(STATE_KEYS)
         _check_cancel(self.cancel_event)
         self._progress("Obteniendo claves Widevine...", 55)
 
         # VERIFICAR EN VIVO: parsear ContentProtection del MPD y extraer default_KID + licencia.
         kid = self.kid or str(info.get("default_kid") or "")
-        license_url = self.license_url or mediaset.LICENSE_ENDPOINT
+        license_url = self.license_url or mediaset.LICENSE_ENDPOINT  # noqa: F841  # reservado para la llamada de licencia en producción
 
         if not kid:
             raise AllatuGrabError(CLASS_INVALID_KEY, detail="No se obtuvo default_KID del manifiesto")
 
-        def get_license() -> dict:
+        def get_license() -> dict[str, Any]:
             _check_cancel(self.cancel_event)
             # VERIFICAR EN VIVO: construir challenge con pywidevine y POST a license_url.
             # Aqui se devuelve un placeholder de claves; en production se usa pywidevine.
@@ -444,7 +451,7 @@ class GrabJob:
         except AllatuGrabError:
             raise
         except Exception as exc:
-            raise AllatuGrabError(CLASS_NETWORK, detail=str(exc))
+            raise AllatuGrabError(CLASS_NETWORK, detail=str(exc)) from exc
 
         _check_cancel(self.cancel_event)
         if not keys or keys.get("key") == "PLACEHOLDER_KEY_HEX":
@@ -458,7 +465,8 @@ class GrabJob:
         return keys
 
     # ------------------------------------------------------------- decrypt/remux/verify
-    def _decrypt(self, src: Path, keys: dict) -> Path:
+    def _decrypt(self, src: Path, keys: dict[str, Any]) -> Path:
+        assert self.temp_dir is not None
         self._state(STATE_DECRYPTING)
         _check_cancel(self.cancel_event)
         self._progress("Descifrando con mp4decrypt...", 65)
@@ -476,6 +484,7 @@ class GrabJob:
         return dst
 
     def _remux(self, src: Path) -> Path:
+        assert self.temp_dir is not None
         self._state(STATE_REMUXING)
         _check_cancel(self.cancel_event)
         self._progress("Remuxando con ffmpeg (copia rapida + faststart)...", 80)
@@ -580,7 +589,7 @@ def grab(
     wvd_path: Path | str | None = None,
     license_url: Optional[str] = None,
     kid: Optional[str] = None,
-    on_event: Optional[Callable[[dict], None]] = None,
+    on_event: Optional[Callable[[dict[str, Any]], None]] = None,
     cancel_event: Optional[threading.Event] = None,
 ) -> GrabResult:
     """Descarga un episodio. Sincrono, apto para wrapper en hilo (Qt)."""

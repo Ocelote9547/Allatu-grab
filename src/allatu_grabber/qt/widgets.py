@@ -190,7 +190,7 @@ class Toast(QFrame):
         self._timer = None
         self._duration_ms = duration_ms
 
-    def showEvent(self, event) -> None:
+    def showEvent(self, event) -> None:  # noqa: N802 - nombre impuesto por Qt
         super().showEvent(event)
         self._anim.setStartValue(0.0)
         self._anim.setEndValue(1.0)

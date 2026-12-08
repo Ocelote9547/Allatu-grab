@@ -10,11 +10,12 @@ import logging
 import logging.handlers
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 import structlog
 
 
-def _redact_cookies(event_dict: dict) -> dict:
+def _redact_cookies(event_dict: dict[str, Any]) -> dict[str, Any]:
     """Edulcora claves y valores que parezcan cookies o secretos."""
     sensitive_keys = {
         "cookie", "cookies", "cookie_header", "authorization", "set-cookie",
@@ -39,7 +40,7 @@ def setup(
     log_level = getattr(logging, level.upper(), logging.INFO)
 
     timestamper = structlog.processors.TimeStamper(fmt="%Y-%m-%d %H:%M:%S")
-    shared = [
+    shared: list[Any] = [
         structlog.contextvars.merge_contextvars,
         structlog.processors.add_log_level,
         structlog.processors.StackInfoRenderer(),
@@ -85,4 +86,4 @@ def setup(
 
 
 def get_logger(name: str = "allatu") -> structlog.BoundLogger:
-    return structlog.get_logger(name)
+    return cast("structlog.BoundLogger", structlog.get_logger(name))

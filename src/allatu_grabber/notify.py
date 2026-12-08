@@ -6,8 +6,7 @@ se degrade silenciosamente para que el paquete importe y funcione en Linux.
 
 from __future__ import annotations
 
-import json
-from typing import Optional
+from typing import Any, Optional
 
 import httpx
 
@@ -23,9 +22,9 @@ class Notifier:
         self.webhook_url = webhook_url
         self._toast = self._load_toast()
 
-    def _load_toast(self):
+    def _load_toast(self) -> Optional[Any]:
         try:
-            from winotify import Notification, audio  # type: ignore
+            from winotify import Notification  # type: ignore
         except Exception:
             return None
         return Notification
@@ -57,7 +56,7 @@ class Notifier:
             # El toast nunca debe fallar la aplicacion.
             pass
 
-    def webhook(self, payload: dict) -> None:
+    def webhook(self, payload: dict[str, Any]) -> None:
         """POST opcional con JSON payload al webhook configurado."""
         if not self.webhook_url:
             return
@@ -76,7 +75,7 @@ class Notifier:
         thumbnail: Optional[str] = None,
         episode_url: Optional[str] = None,
     ) -> None:
-        payload = {
+        payload: dict[str, Any] = {
             "event": "match",
             "title": title,
             "date": episode_date,

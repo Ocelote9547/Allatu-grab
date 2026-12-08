@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Iterable
+from typing import Any
 
 _NAME_RE = re.compile(r"\bmarc\b")
 _LOC_RE = re.compile(r"\b(?:lleida|lerida)\b")
@@ -44,7 +44,7 @@ def _in_same_sentence(text: str) -> bool:
     return False
 
 
-def score(episode) -> int:
+def score(episode: Any) -> int:
     """Puntaje de match sobre la descripcion del episodio.
 
     ``episode`` debe exponer un atributo ``description`` (str).
@@ -62,12 +62,12 @@ def score(episode) -> int:
     return 1
 
 
-def is_match(episode) -> bool:
+def is_match(episode: Any) -> bool:
     """True si el episodio hace match (score >= 1)."""
     return score(episode) >= 1
 
 
-def matching_terms(episode) -> list[str]:
+def matching_terms(episode: Any) -> list[str]:
     """Terminos encontrados (nombre y localidad) en la descripcion normalizada."""
     text = normalize(getattr(episode, "description", "") or "")
     found: list[str] = []
