@@ -701,3 +701,124 @@ QLabel#CommandText {
     font-size: 12px;
     background: transparent;
 }
+
+/* ------------------------------------------------------------------ welcome */
+QWidget#WelcomeView {
+    background: #0B0D11;
+}
+
+QFrame#WelcomeHero {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 #2A141A, stop:1 #131821);
+    border: 1px solid #442B34;
+    border-radius: 16px;
+}
+
+QLabel#WelcomeTitle {
+    color: #FFFFFF;
+    font-size: 34px;
+    font-weight: 800;
+    background: transparent;
+}
+
+QLabel#WelcomeSubtitle {
+    color: #C9CED6;
+    font-size: 16px;
+    line-height: 1.5;
+    background: transparent;
+}
+
+QLabel#WelcomeGoal {
+    color: #FF8A94;
+    font-size: 15px;
+    font-weight: 700;
+    background: transparent;
+}
+
+QLabel#SectionTitle {
+    color: #B9C0CA;
+    font-size: 13px;
+    font-weight: 700;
+    background: transparent;
+}
+
+QFrame#WelcomeCard {
+    background: #131821;
+    border: 1px solid #232A33;
+    border-radius: 12px;
+}
+
+QLabel#WelcomeCardName {
+    color: #8B939E;
+    font-size: 12px;
+    font-weight: 700;
+    background: transparent;
+}
+
+QLabel#WelcomeCardValue {
+    color: #E8EAED;
+    font-size: 15px;
+    font-weight: 700;
+    background: transparent;
+}
+
+QLabel#WelcomeCardChip {
+    margin-top: 4px;
+}
+
+/* ------------------------------------------------------------------ device */
+QWidget#DeviceView {
+    background: #0B0D11;
+}
+
+QFrame#DeviceHero {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 #2A141A, stop:1 #131821);
+    border: 1px solid #442B34;
+    border-radius: 16px;
+}
+
+QLabel#DeviceTitle {
+    color: #FFFFFF;
+    font-size: 30px;
+    font-weight: 800;
+    background: transparent;
+}
+
+QLabel#DeviceSubtitle {
+    color: #C9CED6;
+    font-size: 15px;
+    line-height: 1.5;
+    background: transparent;
+}
+
+QFrame#DeviceCard {
+    background: #131821;
+    border: 1px solid #232A33;
+    border-radius: 12px;
+}
+
+QLabel#DeviceSection {
+    color: #B9C0CA;
+    font-size: 13px;
+    font-weight: 700;
+    background: transparent;
+}
+
+QLabel#DeviceHint {
+    color: #8B939E;
+    font-size: 13px;
+    background: transparent;
+}
+
+QLabel#DeviceChip {
+    color: #8B939E;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    margin-top: 6px;
+}
+
+QLabel#DeviceChip[severity="success"] {
+    color: #22C55E;
+}

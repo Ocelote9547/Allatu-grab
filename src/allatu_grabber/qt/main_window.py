@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 from ..notify import Notifier
 from ..state import State
 from .theme import icon
+from .views.device_view import DeviceView
 from .views.download_view import DownloadView
 from .views.settings_view import SettingsView
 from .views.tutorial_view import TutorialView
@@ -115,16 +116,26 @@ class MainWindow(QWidget):
         self._build_ui()
         self._restore_state()
 
-        # ---- apply settings to watcher view -----------------------------
+        # ---- apply settings to views -----------------------------------
         self.watch_view.load_settings(self.settings)
         self.settings_view.load_settings(self.settings)
         self._apply_ui_settings_to_view()
         self._refresh_header_status()
+        self.welcome_view.refresh_status(
+            self._binaries_ok(),
+            bool(self.settings.cookies_path and self.settings.cookies_path.exists()),
+            bool(self.settings.wvd_path and self.settings.wvd_path.exists()),
+        )
         self._setup_tray()
 
-        # Primera ejecución: si no hay cookies configuradas, mostrar bienvenida.
+        # Primera ejecución: si no hay cookies, mostrar bienvenida.
         if not self.settings.cookies_path or not self.settings.cookies_path.exists():
             self._switch(4)
+
+    def _binaries_ok(self) -> bool:
+        return all(
+            shutil.which(b) is not None for b in ("ffmpeg", "ffprobe", "mp4decrypt")
+        )
 
     # ------------------------------------------------------------------ build
     def _build_ui(self) -> None:
@@ -151,6 +162,7 @@ class MainWindow(QWidget):
         self.btn_watch = self._nav_button("watch", "Vigilancia", 1)
         self.btn_settings = self._nav_button("settings", "Ajustes", 2)
         self.btn_tutorial = self._nav_button("info", "Tutorial", 3)
+        self.btn_device = self._nav_button("link", "Dispositivo", 5)
         self.btn_welcome = self._nav_button("info", "Bienvenida", 4)
         self.btn_download.setChecked(True)
 
@@ -159,6 +171,7 @@ class MainWindow(QWidget):
             self.btn_watch,
             self.btn_settings,
             self.btn_tutorial,
+            self.btn_device,
             self.btn_welcome,
         ):
             s_lay.addWidget(btn)
@@ -204,12 +217,14 @@ class MainWindow(QWidget):
         self.settings_view = SettingsView()
         self.tutorial_view = TutorialView()
         self.welcome_view = WelcomeView()
+        self.device_view = DeviceView()
 
         self.stack.addWidget(self.download_view)
         self.stack.addWidget(self.watch_view)
         self.stack.addWidget(self.settings_view)
         self.stack.addWidget(self.tutorial_view)
         self.stack.addWidget(self.welcome_view)
+        self.stack.addWidget(self.device_view)
 
         c_lay.addWidget(self.stack, 1)
 
@@ -228,6 +243,7 @@ class MainWindow(QWidget):
         self.btn_watch.clicked.connect(lambda: self._switch(1))
         self.btn_settings.clicked.connect(lambda: self._switch(2))
         self.btn_tutorial.clicked.connect(lambda: self._switch(3))
+        self.btn_device.clicked.connect(lambda: self._switch(5))
         self.btn_welcome.clicked.connect(lambda: self._switch(4))
 
         # download
@@ -250,6 +266,13 @@ class MainWindow(QWidget):
         self.welcome_view.go_settings.connect(lambda: self._switch(2))
         self.welcome_view.go_watch.connect(lambda: self._switch(1))
         self.welcome_view.go_tutorial.connect(lambda: self._switch(3))
+        self.welcome_view.go_device.connect(lambda: self._switch(5))
+
+        # device
+        self.device_view.go_back.connect(lambda: self._switch(4))
+        self.device_view.go_watch.connect(lambda: self._switch(1))
+        self.device_view.cookies_imported.connect(self._on_device_cookies)
+        self.device_view.wvd_selected.connect(self._on_device_wvd)
 
     def _nav_button(self, icon_name: str, label: str, index: int):
         btn = QPushButton()
@@ -272,17 +295,26 @@ class MainWindow(QWidget):
             self.btn_watch,
             self.btn_settings,
             self.btn_tutorial,
+            self.btn_device,
             self.btn_welcome,
         ):
             btn.setChecked(btn.property("viewIndex") == index)
         self.stack.setCurrentIndex(index)
-        titles = ["Descargas", "Vigilancia", "Ajustes", "Tutorial", "Bienvenida"]
+        titles = [
+            "Descargas",
+            "Vigilancia",
+            "Ajustes",
+            "Tutorial",
+            "Bienvenida",
+            "Conectar dispositivo",
+        ]
         subs = [
             "Descarga un episodio de ¡Allá tú! por su URL.",
             "Vigila el listado buscando a Marc de Lleida.",
             "Configura cookies, .wvd y rutas de salida.",
             "Cómo conseguir cookies.txt, .wvd y los binarios necesarios.",
             "Pantalla de bienvenida y primeros pasos.",
+            "Vincula tu navegador o emulador con sesión iniciada.",
         ]
         self.view_title.setText(titles[index])
         self.view_sub.setText(subs[index])
@@ -470,6 +502,33 @@ class MainWindow(QWidget):
         self.watch_view.remove_match(guid)
         self.log.add(f"Coincidencia descartada: {guid}", "info")
 
+    # ------------------------------------------------------------------ device flow
+    def _on_device_cookies(self, path: str) -> None:
+        self.settings.cookies_path = Path(path)
+        self.settings.save_config()
+        self.settings_view.load_settings(self.settings)
+        self.welcome_view.refresh_status(
+            self._binaries_ok(),
+            bool(self.settings.cookies_path and self.settings.cookies_path.exists()),
+            bool(self.settings.wvd_path and self.settings.wvd_path.exists()),
+        )
+        self._refresh_header_status()
+        self.status.show_status("success", "Cookies vinculadas.", path)
+        self.log.add(f"Cookies vinculadas desde dispositivo: {path}", "success")
+
+    def _on_device_wvd(self, path: str) -> None:
+        self.settings.wvd_path = Path(path)
+        self.settings.save_config()
+        self.settings_view.load_settings(self.settings)
+        self.welcome_view.refresh_status(
+            self._binaries_ok(),
+            bool(self.settings.cookies_path and self.settings.cookies_path.exists()),
+            bool(self.settings.wvd_path and self.settings.wvd_path.exists()),
+        )
+        self._refresh_header_status()
+        self.status.show_status("success", ".wvd vinculado.", path)
+        self.log.add(f".wvd vinculado desde dispositivo: {path}", "success")
+
     # ------------------------------------------------------------------ settings flow
     def _save_settings(self, data: dict) -> None:
         if data.get("cookies_path"):
@@ -501,6 +560,11 @@ class MainWindow(QWidget):
         )
         self.settings_view.load_settings(self.settings)
         self._refresh_header_status()
+        self.welcome_view.refresh_status(
+            self._binaries_ok(),
+            bool(self.settings.cookies_path and self.settings.cookies_path.exists()),
+            bool(self.settings.wvd_path and self.settings.wvd_path.exists()),
+        )
         self.status.show_status("success", "Ajustes guardados.")
         self._apply_ui_settings_to_view()
         self.log.add("Ajustes guardados.", "success")
@@ -556,6 +620,11 @@ class MainWindow(QWidget):
         self.settings.save_config()
         self.settings_view.set_cookies_state(str(dest), True)
         self._refresh_header_status()
+        self.welcome_view.refresh_status(
+            self._binaries_ok(),
+            bool(self.settings.cookies_path and self.settings.cookies_path.exists()),
+            bool(self.settings.wvd_path and self.settings.wvd_path.exists()),
+        )
         self.status.show_status("success", "Cookies importadas.", str(dest))
         self.log.add(f"Cookies importadas en {dest}", "success")
 
@@ -570,6 +639,11 @@ class MainWindow(QWidget):
             self.settings.save_config()
             self.settings_view.load_settings(self.settings)
             self._refresh_header_status()
+            self.welcome_view.refresh_status(
+                self._binaries_ok(),
+                bool(self.settings.cookies_path and self.settings.cookies_path.exists()),
+                bool(self.settings.wvd_path and self.settings.wvd_path.exists()),
+            )
             self.status.show_status("success", ".wvd configurado.", path)
 
     def _choose_output(self) -> None:
