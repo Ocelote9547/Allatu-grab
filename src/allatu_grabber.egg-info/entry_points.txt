@@ -1,0 +1,3 @@
+[console_scripts]
+allatu-grabber = allatu_grabber.cli:main
+allatu-grabber-gui = allatu_grabber.qt.app:main
