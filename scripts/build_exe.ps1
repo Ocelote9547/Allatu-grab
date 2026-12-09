@@ -31,13 +31,13 @@ if ($InstallPyInstaller -or !(Get-Command pyinstaller -ErrorAction SilentlyConti
     }
 }
 
-# 2. Construir con PyInstaller
-Write-Host "Construyendo ejecutable ..." -ForegroundColor Yellow
-& pyinstaller --noconsole --name "Allatu Grabber" `
+# 2. Construir con PyInstaller (un solo archivo .exe)
+Write-Host "Construyendo ejecutable onefile ..." -ForegroundColor Yellow
+& pyinstaller --onefile --noconsole --name "Allatu Grabber" `
     --add-data "resources;resources" `
     --add-data "src/allatu_grabber;allatu_grabber" `
     --distpath "$ProjectRoot\dist" `
-    --workpath "$ProjectRoot\build" `
+    --workpath "$ProjectRoot\build_onefile" `
     $EntryPoint
 
 if ($LASTEXITCODE -ne 0) {
