@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Callable
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
@@ -15,7 +17,63 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..widgets import Chip, PrimaryButton, SecondaryButton
+from ..theme import icon
+from ..widgets import PrimaryButton, SecondaryButton
+
+
+class StatusCard(QWidget):
+    """Tarjeta de estado grande: icono, nombre y valor con chip de severidad."""
+
+    def __init__(
+        self,
+        icon_name: str,
+        name: str,
+        value: str,
+        severity: str = "warning",
+        parent=None,
+    ) -> None:
+        super().__init__(parent)
+        self.setObjectName("WelcomeCard")
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(18, 16, 18, 16)
+        lay.setSpacing(16)
+
+        self.icon_lbl = QLabel()
+        self.icon_lbl.setPixmap(icon(icon_name).pixmap(32, 32))
+        self.icon_lbl.setScaledContents(True)
+        self.icon_lbl.setFixedSize(32, 32)
+
+        info = QVBoxLayout()
+        info.setSpacing(4)
+        name_lbl = QLabel(name)
+        name_lbl.setObjectName("WelcomeCardName")
+        self.value_lbl = QLabel(value)
+        self.value_lbl.setObjectName("WelcomeCardValue")
+        info.addWidget(name_lbl)
+        info.addWidget(self.value_lbl)
+
+        self.chip = QLabel(value.upper() if len(value) < 12 else value)
+        self.chip.setObjectName("WelcomeCardChip")
+        self.chip.setProperty("severity", severity)
+        self.chip.setAlignment(Qt.AlignCenter)
+
+        lay.addWidget(self.icon_lbl)
+        lay.addLayout(info, 1)
+        lay.addWidget(self.chip)
+
+    def set_ok(self) -> None:
+        self.value_lbl.setText("Configurado")
+        self.chip.setText("OK")
+        self.chip.setProperty("severity", "success")
+        self.chip.style().unpolish(self.chip)
+        self.chip.style().polish(self.chip)
+
+    def set_missing(self) -> None:
+        self.value_lbl.setText("No configurado")
+        self.chip.setText("FALTA")
+        self.chip.setProperty("severity", "warning")
+        self.chip.style().unpolish(self.chip)
+        self.chip.style().polish(self.chip)
 
 
 class WelcomeView(QWidget):
@@ -34,13 +92,13 @@ class WelcomeView(QWidget):
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
         root.setContentsMargins(40, 40, 40, 40)
-        root.setSpacing(24)
+        root.setSpacing(26)
 
         # ----- hero -----
         hero = QFrame()
         hero.setObjectName("WelcomeHero")
         hero_lay = QVBoxLayout(hero)
-        hero_lay.setSpacing(12)
+        hero_lay.setSpacing(14)
 
         title = QLabel("Allatu Grabber")
         title.setObjectName("WelcomeTitle")
@@ -65,18 +123,18 @@ class WelcomeView(QWidget):
         st_title.setObjectName("SectionTitle")
         root.addWidget(st_title)
 
-        self.card_ffmpeg = self._status_card("ffmpeg / ffprobe", "No detectado", "warning")
-        self.card_cookies = self._status_card("Cookies de Mediaset", "No vinculadas", "warning")
-        self.card_wvd = self._status_card("Dispositivo .wvd", "No configurado", "warning")
+        self.card_ffmpeg = StatusCard("download", "ffmpeg / ffprobe", "No configurado", "warning")
+        self.card_cookies = StatusCard("link", "Cookies de Mediaset", "No vinculadas", "warning")
+        self.card_wvd = StatusCard("folder", "Dispositivo .wvd", "No configurado", "warning")
 
         cards = QHBoxLayout()
-        cards.setSpacing(12)
+        cards.setSpacing(14)
         cards.addWidget(self.card_ffmpeg, 1)
         cards.addWidget(self.card_cookies, 1)
         cards.addWidget(self.card_wvd, 1)
         root.addLayout(cards)
 
-        root.addSpacing(10)
+        root.addSpacing(12)
 
         # ----- acciones rápidas -----
         act_title = QLabel("Primeros pasos")
@@ -84,22 +142,22 @@ class WelcomeView(QWidget):
         root.addWidget(act_title)
 
         actions = QVBoxLayout()
-        actions.setSpacing(10)
+        actions.setSpacing(12)
 
         btn_device = PrimaryButton("Conectar navegador o emulador")
-        btn_device.setFixedHeight(52)
+        btn_device.setFixedHeight(56)
         btn_device.clicked.connect(self.go_device.emit)
 
         btn_settings = SecondaryButton("Configurar ajustes manualmente")
-        btn_settings.setFixedHeight(44)
+        btn_settings.setFixedHeight(48)
         btn_settings.clicked.connect(self.go_settings.emit)
 
         btn_tutorial = SecondaryButton("Ver tutorial paso a paso")
-        btn_tutorial.setFixedHeight(44)
+        btn_tutorial.setFixedHeight(48)
         btn_tutorial.clicked.connect(self.go_tutorial.emit)
 
         btn_watch = SecondaryButton("Ir a vigilancia")
-        btn_watch.setFixedHeight(44)
+        btn_watch.setFixedHeight(48)
         btn_watch.clicked.connect(self.go_watch.emit)
 
         for btn in (btn_device, btn_settings, btn_tutorial, btn_watch):
@@ -108,45 +166,19 @@ class WelcomeView(QWidget):
         root.addLayout(actions)
         root.addStretch(1)
 
-    # ------------------------------------------------------------------ helpers
-    def _status_card(self, name: str, text: str, severity: str) -> QFrame:
-        card = QFrame()
-        card.setObjectName("WelcomeCard")
-        lay = QVBoxLayout(card)
-        lay.setContentsMargins(16, 14, 16, 14)
-        lay.setSpacing(8)
-
-        name_lbl = QLabel(name)
-        name_lbl.setObjectName("WelcomeCardName")
-        value_lbl = QLabel(text)
-        value_lbl.setObjectName("WelcomeCardValue")
-        chip = Chip(text, severity)
-        chip.setObjectName("WelcomeCardChip")
-
-        lay.addWidget(name_lbl)
-        lay.addWidget(value_lbl)
-        lay.addWidget(chip)
-        return card
-
     # ------------------------------------------------------------------ public API
-    def refresh_status(self, binaries_ok: bool, cookies_ok: bool, wvd_ok: bool) -> None:
-        self._set_card(self.card_ffmpeg, binaries_ok)
-        self._set_card(self.card_cookies, cookies_ok)
-        self._set_card(self.card_wvd, wvd_ok)
-
-    @staticmethod
-    def _set_card(card: QFrame, ok: bool) -> None:
-        chip = card.findChild(QLabel, "WelcomeCardChip")
-        value = card.findChild(QLabel, "WelcomeCardValue")
-        if ok:
-            chip.setText("OK")
-            chip.setProperty("severity", "success")
-            value.setText("Configurado")
+    def refresh_status(
+        self, binaries_ok: bool, cookies_ok: bool, wvd_ok: bool
+    ) -> None:
+        if binaries_ok:
+            self.card_ffmpeg.set_ok()
         else:
-            chip.setText("Falta")
-            chip.setProperty("severity", "warning")
-            value.setText("No configurado")
-        chip.style().unpolish(chip)
-        chip.style().polish(chip)
-        value.style().unpolish(value)
-        value.style().polish(value)
+            self.card_ffmpeg.set_missing()
+        if cookies_ok:
+            self.card_cookies.set_ok()
+        else:
+            self.card_cookies.set_missing()
+        if wvd_ok:
+            self.card_wvd.set_ok()
+        else:
+            self.card_wvd.set_missing()

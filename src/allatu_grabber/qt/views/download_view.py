@@ -41,8 +41,8 @@ class DownloadView(QWidget):
     # ------------------------------------------------------------------ build
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
-        root.setContentsMargins(20, 16, 20, 16)
-        root.setSpacing(12)
+        root.setContentsMargins(24, 20, 24, 20)
+        root.setSpacing(14)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -51,8 +51,8 @@ class DownloadView(QWidget):
         container = QWidget()
         container.setObjectName("Surface")
         container_lay = QVBoxLayout(container)
-        container_lay.setContentsMargins(20, 20, 20, 20)
-        container_lay.setSpacing(16)
+        container_lay.setContentsMargins(22, 22, 22, 22)
+        container_lay.setSpacing(18)
 
         # ----- URL row -----
         url_label = QLabel("URL del episodio")
@@ -60,7 +60,7 @@ class DownloadView(QWidget):
         container_lay.addWidget(url_label)
 
         url_lay = QHBoxLayout()
-        url_lay.setSpacing(8)
+        url_lay.setSpacing(10)
         self.url_edit = QLineEdit()
         self.url_edit.setPlaceholderText(
             "https://www.mediasetinfinity.es/programas-tv/alla-tu/2026/episodios/"
@@ -68,7 +68,7 @@ class DownloadView(QWidget):
         )
         self.url_edit.setClearButtonEnabled(True)
         paste_btn = SecondaryButton("Pegar")
-        paste_btn.setFixedWidth(80)
+        paste_btn.setFixedWidth(90)
         paste_btn.clicked.connect(self._paste)
         url_lay.addWidget(self.url_edit, 1)
         url_lay.addWidget(paste_btn)
@@ -80,12 +80,12 @@ class DownloadView(QWidget):
         container_lay.addWidget(folder_label)
 
         folder_lay = QHBoxLayout()
-        folder_lay.setSpacing(8)
+        folder_lay.setSpacing(10)
         self.folder_edit = QLineEdit()
         self.folder_edit.setPlaceholderText("Carpeta de salida...")
         self.folder_edit.setReadOnly(True)
         browse_btn = SecondaryButton("Elegir carpeta")
-        browse_btn.setFixedWidth(130)
+        browse_btn.setFixedWidth(140)
         browse_btn.clicked.connect(self._pick_folder)
         folder_lay.addWidget(self.folder_edit, 1)
         folder_lay.addWidget(browse_btn)
@@ -97,11 +97,11 @@ class DownloadView(QWidget):
         container_lay.addWidget(quality_label)
 
         qual_lay = QHBoxLayout()
-        qual_lay.setSpacing(8)
+        qual_lay.setSpacing(10)
         qual_lay.addWidget(QLabel("Calidad:"))
         self.quality_combo = QComboBox()
         self.quality_combo.addItems(["Best", "1080p", "720p"])
-        self.quality_combo.setFixedWidth(120)
+        self.quality_combo.setFixedWidth(130)
         qual_lay.addWidget(self.quality_combo)
         qual_lay.addStretch(1)
         container_lay.addLayout(qual_lay)
@@ -116,8 +116,8 @@ class DownloadView(QWidget):
         self.advanced_frame = QFrame()
         self.advanced_frame.setObjectName("Card")
         adv_lay = QVBoxLayout(self.advanced_frame)
-        adv_lay.setContentsMargins(16, 14, 16, 14)
-        adv_lay.setSpacing(10)
+        adv_lay.setContentsMargins(18, 16, 18, 16)
+        adv_lay.setSpacing(12)
 
         pssh_lay = QHBoxLayout()
         pssh_lay.addWidget(QLabel("PSSH:"))
@@ -146,7 +146,7 @@ class DownloadView(QWidget):
 
         # ----- download button -----
         self.download_btn = PrimaryButton("Descargar episodio")
-        self.download_btn.setFixedHeight(48)
+        self.download_btn.setFixedHeight(52)
         self.download_btn.clicked.connect(self._emit_start)
         container_lay.addWidget(self.download_btn)
 
@@ -162,8 +162,8 @@ class DownloadView(QWidget):
         self.progress_card = QFrame()
         self.progress_card.setObjectName("Card")
         pc_lay = QVBoxLayout(self.progress_card)
-        pc_lay.setContentsMargins(20, 16, 20, 16)
-        pc_lay.setSpacing(10)
+        pc_lay.setContentsMargins(22, 18, 22, 18)
+        pc_lay.setSpacing(12)
 
         self.phase_lbl = QLabel("Esperando...")
         self.phase_lbl.setObjectName("Value")
@@ -183,7 +183,7 @@ class DownloadView(QWidget):
         btn_lay = QHBoxLayout()
         btn_lay.addStretch(1)
         self.cancel_btn = DangerButton("Cancelar")
-        self.cancel_btn.setFixedWidth(100)
+        self.cancel_btn.setFixedWidth(110)
         self.cancel_btn.clicked.connect(self.cancel_download.emit)
         btn_lay.addWidget(self.cancel_btn)
 

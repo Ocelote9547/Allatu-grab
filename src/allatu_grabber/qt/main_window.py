@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QSettings, QSize, Qt
 from PySide6.QtGui import QColor, QPixmap
+from PySide6.QtWidgets import QGraphicsDropShadowEffect
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -87,6 +88,16 @@ class LogDrawer(QWidget):
         item.setForeground(color)
         self.list.addItem(item)
         self.list.scrollToBottom()
+
+
+def _apply_shadow(widget: QWidget, blur: int = 16, offset_y: int = 4) -> None:
+    """Aplica una sombra suave a un widget (tarjeta, etc.)."""
+    effect = QGraphicsDropShadowEffect(widget)
+    effect.setBlurRadius(blur)
+    effect.setXOffset(0)
+    effect.setYOffset(offset_y)
+    effect.setColor(QColor(0, 0, 0, 60))
+    widget.setGraphicsEffect(effect)
 
 
 class MainWindow(QWidget):
@@ -276,7 +287,7 @@ class MainWindow(QWidget):
 
     def _nav_button(self, icon_name: str, label: str, index: int):
         btn = QPushButton()
-        btn.setFixedHeight(48)
+        btn.setFixedHeight(50)
         btn.setText(f"  {label}")
         btn.setIcon(icon(icon_name))
         btn.setIconSize(QSize(18, 18))

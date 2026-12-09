@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
-    QCheckBox,
+    QFileDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -21,11 +23,10 @@ class DeviceView(QWidget):
     """Permite vincular la app con un navegador o emulador que ya tiene la sesión
     de Mediaset iniciada y, opcionalmente, el dispositivo Widevine (.wvd)."""
 
+    go_back = Signal()
     go_watch = Signal()
     cookies_imported = Signal(str)
     wvd_selected = Signal(str)
-
-    go_back = Signal()
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -35,13 +36,13 @@ class DeviceView(QWidget):
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
         root.setContentsMargins(40, 40, 40, 40)
-        root.setSpacing(24)
+        root.setSpacing(26)
 
         # ----- hero -----
         hero = QFrame()
         hero.setObjectName("DeviceHero")
         hero_lay = QVBoxLayout(hero)
-        hero_lay.setSpacing(12)
+        hero_lay.setSpacing(14)
 
         title = QLabel("Conectar dispositivo")
         title.setObjectName("DeviceTitle")
@@ -58,7 +59,7 @@ class DeviceView(QWidget):
         hero_lay.addWidget(subtitle)
         root.addWidget(hero)
 
-        # ----- navegador -----
+        # ----- navegador / cookies -----
         br = QFrame()
         br.setObjectName("DeviceCard")
         br_lay = QVBoxLayout(br)
@@ -70,7 +71,7 @@ class DeviceView(QWidget):
         br_lay.addWidget(br_title)
 
         br_hint = QLabel(
-            "Copia las cookies del navegador (formato Netscape) y pégalas o selecciónalas. "
+            "Copia las cookies del navegador (formato Netscape) y selecciona el archivo. "
             "En Chrome/Edge/Firefox usa una extensión exportadora de cookies."
         )
         br_hint.setObjectName("DeviceHint")
@@ -78,12 +79,12 @@ class DeviceView(QWidget):
         br_lay.addWidget(br_hint)
 
         row = QHBoxLayout()
-        row.setSpacing(8)
+        row.setSpacing(10)
         self.browser_edit = QLineEdit()
         self.browser_edit.setPlaceholderText("Ruta a cookies.txt del navegador...")
         self.browser_edit.setReadOnly(True)
         btn_br = SecondaryButton("Seleccionar cookies")
-        btn_br.setFixedWidth(140)
+        btn_br.setFixedWidth(150)
         btn_br.clicked.connect(self._pick_cookies)
         row.addWidget(self.browser_edit, 1)
         row.addWidget(btn_br)
@@ -116,12 +117,12 @@ class DeviceView(QWidget):
         ev_lay.addWidget(ev_hint)
 
         row2 = QHBoxLayout()
-        row2.setSpacing(8)
+        row2.setSpacing(10)
         self.wvd_edit = QLineEdit()
         self.wvd_edit.setPlaceholderText("Ruta al .wvd del emulador...")
         self.wvd_edit.setReadOnly(True)
         btn_wvd = SecondaryButton("Seleccionar .wvd")
-        btn_wvd.setFixedWidth(140)
+        btn_wvd.setFixedWidth(150)
         btn_wvd.clicked.connect(self._pick_wvd)
         row2.addWidget(self.wvd_edit, 1)
         row2.addWidget(btn_wvd)
@@ -137,12 +138,12 @@ class DeviceView(QWidget):
         actions = QHBoxLayout()
         actions.setSpacing(12)
 
-        btn_watch = PrimaryButton("Ir a vigilancia")
-        btn_watch.setFixedHeight(48)
-        btn_watch.clicked.connect(self.go_watch.emit)
-
         btn_back = SecondaryButton("Volver a bienvenida")
         btn_back.clicked.connect(self.go_back.emit)
+
+        btn_watch = PrimaryButton("Ir a vigilancia")
+        btn_watch.setFixedHeight(52)
+        btn_watch.clicked.connect(self.go_watch.emit)
 
         actions.addWidget(btn_back)
         actions.addWidget(btn_watch, 1)
@@ -152,10 +153,8 @@ class DeviceView(QWidget):
 
     # ------------------------------------------------------------------ slots
     def _pick_cookies(self) -> None:
-        from PySide6.QtWidgets import QFileDialog
-
         path, _ = QFileDialog.getOpenFileName(
-            self, "Seleccionar cookies.txt", str(self._home_dir()), "Text (*.txt)"
+            self, "Seleccionar cookies.txt", str(Path.home()), "Text (*.txt)"
         )
         if path:
             self.browser_edit.setText(path)
@@ -166,10 +165,8 @@ class DeviceView(QWidget):
             self.cookies_imported.emit(path)
 
     def _pick_wvd(self) -> None:
-        from PySide6.QtWidgets import QFileDialog
-
         path, _ = QFileDialog.getOpenFileName(
-            self, "Seleccionar .wvd", str(self._home_dir()), "Widevine (*.wvd)"
+            self, "Seleccionar .wvd", str(Path.home()), "Widevine (*.wvd)"
         )
         if path:
             self.wvd_edit.setText(path)
@@ -178,12 +175,3 @@ class DeviceView(QWidget):
             self.wvd_chip.style().unpolish(self.wvd_chip)
             self.wvd_chip.style().polish(self.wvd_chip)
             self.wvd_selected.emit(path)
-
-    @staticmethod
-    def _home_dir() -> str:
-        from pathlib import Path
-
-        return str(Path.home())
-
-
-

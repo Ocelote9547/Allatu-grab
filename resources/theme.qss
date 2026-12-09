@@ -1,5 +1,5 @@
 /* ============================================================
-   allatu-grabber — dark theme (single source of truth)
+   allatu-grabber — dark theme (modern, red accent)
    Palette:
      bg        #0B0D11
      surface   #131821
@@ -8,18 +8,19 @@
      text      #E8EAED
      muted     #8B939E
      accent    #E11D2E
+     accent-2  #C41526
      success   #22C55E
      warning   #F59E0B
      danger    #EF4444
-   Grid: 8 px spacing, 12 px radius, 1 px borders, no shadows.
-   Fonts: Segoe UI Variable (UI), Cascadia Mono (log).
+   Grid: 8 px spacing, 12 px radius, 1 px borders, soft shadows.
+   Fonts: Segoe UI Variable (UI), Cascadia Mono (log). Base: 14px.
    ============================================================ */
 
 QWidget {
     background-color: #0B0D11;
     color: #E8EAED;
     font-family: "Segoe UI Variable", "Segoe UI", "Roboto", sans-serif;
-    font-size: 13px;
+    font-size: 14px;
     selection-background-color: #E11D2E;
     selection-color: #FFFFFF;
 }
@@ -38,8 +39,8 @@ QFrame {
 QWidget#Sidebar {
     background-color: #111419;
     border-right: 1px solid #1F252E;
-    min-width: 220px;
-    max-width: 220px;
+    min-width: 210px;
+    max-width: 210px;
 }
 
 QWidget#Header {
@@ -63,7 +64,7 @@ QFrame#Surface {
 /* ------------------------------------------------------------------ brand */
 QLabel#Brand {
     color: #FFFFFF;
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 800;
     letter-spacing: 2px;
     background: transparent;
@@ -94,7 +95,7 @@ QPushButton#NavButton {
     border: none;
     border-radius: 10px;
     text-align: left;
-    padding: 10px 16px;
+    padding: 11px 16px;
     margin: 0;
     font-size: 13px;
     font-weight: 600;
@@ -123,7 +124,7 @@ QPushButton#NavButton:focus {
 /* ------------------------------------------------------------------ header */
 QLabel#ViewTitle {
     color: #E8EAED;
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 700;
     background: transparent;
 }
@@ -146,9 +147,9 @@ QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QTimeEdit {
     background-color: #131821;
     color: #E8EAED;
     border: 1px solid #232A33;
-    border-radius: 8px;
-    padding: 9px 12px;
-    min-height: 40px;
+    border-radius: 10px;
+    padding: 10px 14px;
+    min-height: 44px;
     selection-background-color: #E11D2E;
 }
 
@@ -184,10 +185,10 @@ QComboBox QAbstractItemView {
     background-color: #131821;
     color: #E8EAED;
     border: 1px solid #232A33;
-    border-radius: 8px;
+    border-radius: 10px;
     selection-background-color: #E11D2E;
     selection-color: #FFFFFF;
-    padding: 4px;
+    padding: 6px;
 }
 
 /* ------------------------------------------------------------------ buttons */
@@ -195,10 +196,11 @@ QPushButton {
     background-color: #1A212C;
     color: #E8EAED;
     border: 1px solid #232A33;
-    border-radius: 8px;
-    padding: 10px 18px;
-    min-height: 42px;
+    border-radius: 10px;
+    padding: 11px 20px;
+    min-height: 46px;
     font-weight: 600;
+    font-size: 13px;
 }
 
 QPushButton:hover {
@@ -220,7 +222,7 @@ QPushButton:disabled {
     border: 1px solid #232A33;
 }
 
-/* primary (accent) */
+/* primary (accent red) */
 QPushButton#Primary {
     background-color: #E11D2E;
     color: #FFFFFF;
@@ -283,8 +285,8 @@ QToolButton#IconButton {
     border: none;
     border-radius: 8px;
     padding: 8px;
-    min-width: 40px;
-    min-height: 40px;
+    min-width: 42px;
+    min-height: 42px;
     icon-size: 18px;
 }
 
@@ -304,14 +306,14 @@ QToolButton#IconButton:focus {
 /* ------------------------------------------------------------------ toggles */
 QCheckBox {
     color: #E8EAED;
-    spacing: 10px;
+    spacing: 12px;
     font-size: 13px;
     background: transparent;
 }
 
 QCheckBox::indicator {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     border: 1.5px solid #232A33;
     border-radius: 6px;
     background-color: #131821;
@@ -370,8 +372,8 @@ QLabel#Chip[severity="muted"] {
 QProgressBar {
     background-color: #131821;
     border: 1px solid #232A33;
-    border-radius: 8px;
-    height: 10px;
+    border-radius: 10px;
+    height: 12px;
     text-align: center;
     color: #E8EAED;
     font-size: 11px;
@@ -379,7 +381,7 @@ QProgressBar {
 
 QProgressBar::chunk {
     background-color: #E11D2E;
-    border-radius: 8px;
+    border-radius: 10px;
     width: 1px;
 }
 
@@ -401,8 +403,8 @@ QListWidget::item {
     color: #E8EAED;
     border: none;
     border-radius: 8px;
-    padding: 10px;
-    margin: 2px 4px;
+    padding: 12px;
+    margin: 4px 6px;
 }
 
 QListWidget::item:selected {
@@ -518,7 +520,7 @@ QWidget#EmptyState {
 
 QLabel#EmptyTitle {
     color: #E8EAED;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     background: transparent;
 }
@@ -531,7 +533,7 @@ QLabel#EmptyText {
 
 /* ------------------------------------------------------------------ misc */
 QLabel#Muted { color: #8B939E; background: transparent; font-size: 12px; }
-QLabel#Value { color: #E8EAED; background: transparent; font-size: 13px; font-weight: 600; }
+QLabel#Value { color: #E8EAED; background: transparent; font-size: 14px; font-weight: 600; }
 
 QMenu {
     background-color: #131821;
@@ -561,7 +563,7 @@ QFrame#WelcomeHero {
 
 QLabel#WelcomeTitle {
     color: #FFFFFF;
-    font-size: 34px;
+    font-size: 36px;
     font-weight: 800;
     background: transparent;
 }
@@ -587,25 +589,85 @@ QLabel#SectionTitle {
     background: transparent;
 }
 
-QCheckBox#WelcomeCheck {
-    color: #E8EAED;
-    font-size: 14px;
-    spacing: 12px;
+QFrame#WelcomeCard {
+    background: #131821;
+    border: 1px solid #232A33;
+    border-radius: 12px;
+}
+
+QLabel#WelcomeCardName {
+    color: #8B939E;
+    font-size: 12px;
+    font-weight: 700;
     background: transparent;
 }
 
-QCheckBox#WelcomeCheck::indicator {
-    width: 22px;
-    height: 22px;
-    border: 1.5px solid #232A33;
-    border-radius: 6px;
-    background-color: #131821;
+QLabel#WelcomeCardValue {
+    color: #E8EAED;
+    font-size: 16px;
+    font-weight: 700;
+    background: transparent;
 }
 
-QCheckBox#WelcomeCheck::indicator:checked {
-    background-color: #E11D2E;
-    border: 1.5px solid #E11D2E;
-    image: none;
+QLabel#WelcomeCardChip {
+    margin-top: 4px;
+}
+
+/* ------------------------------------------------------------------ device */
+QWidget#DeviceView {
+    background: #0B0D11;
+}
+
+QFrame#DeviceHero {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 #2A141A, stop:1 #131821);
+    border: 1px solid #442B34;
+    border-radius: 16px;
+}
+
+QLabel#DeviceTitle {
+    color: #FFFFFF;
+    font-size: 32px;
+    font-weight: 800;
+    background: transparent;
+}
+
+QLabel#DeviceSubtitle {
+    color: #C9CED6;
+    font-size: 15px;
+    line-height: 1.5;
+    background: transparent;
+}
+
+QFrame#DeviceCard {
+    background: #131821;
+    border: 1px solid #232A33;
+    border-radius: 12px;
+}
+
+QLabel#DeviceSection {
+    color: #B9C0CA;
+    font-size: 13px;
+    font-weight: 700;
+    background: transparent;
+}
+
+QLabel#DeviceHint {
+    color: #8B939E;
+    font-size: 13px;
+    background: transparent;
+}
+
+QLabel#DeviceChip {
+    color: #8B939E;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    margin-top: 6px;
+}
+
+QLabel#DeviceChip[severity="success"] {
+    color: #22C55E;
 }
 
 /* ------------------------------------------------------------------ tutorial */
@@ -618,7 +680,7 @@ QFrame#TutorialHero {
 
 QLabel#TutorialHeroTitle {
     color: #FFFFFF;
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 800;
     background: transparent;
 }
@@ -700,125 +762,4 @@ QLabel#CommandText {
     font-family: "Cascadia Mono", "Consolas", monospace;
     font-size: 12px;
     background: transparent;
-}
-
-/* ------------------------------------------------------------------ welcome */
-QWidget#WelcomeView {
-    background: #0B0D11;
-}
-
-QFrame#WelcomeHero {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #2A141A, stop:1 #131821);
-    border: 1px solid #442B34;
-    border-radius: 16px;
-}
-
-QLabel#WelcomeTitle {
-    color: #FFFFFF;
-    font-size: 34px;
-    font-weight: 800;
-    background: transparent;
-}
-
-QLabel#WelcomeSubtitle {
-    color: #C9CED6;
-    font-size: 16px;
-    line-height: 1.5;
-    background: transparent;
-}
-
-QLabel#WelcomeGoal {
-    color: #FF8A94;
-    font-size: 15px;
-    font-weight: 700;
-    background: transparent;
-}
-
-QLabel#SectionTitle {
-    color: #B9C0CA;
-    font-size: 13px;
-    font-weight: 700;
-    background: transparent;
-}
-
-QFrame#WelcomeCard {
-    background: #131821;
-    border: 1px solid #232A33;
-    border-radius: 12px;
-}
-
-QLabel#WelcomeCardName {
-    color: #8B939E;
-    font-size: 12px;
-    font-weight: 700;
-    background: transparent;
-}
-
-QLabel#WelcomeCardValue {
-    color: #E8EAED;
-    font-size: 15px;
-    font-weight: 700;
-    background: transparent;
-}
-
-QLabel#WelcomeCardChip {
-    margin-top: 4px;
-}
-
-/* ------------------------------------------------------------------ device */
-QWidget#DeviceView {
-    background: #0B0D11;
-}
-
-QFrame#DeviceHero {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #2A141A, stop:1 #131821);
-    border: 1px solid #442B34;
-    border-radius: 16px;
-}
-
-QLabel#DeviceTitle {
-    color: #FFFFFF;
-    font-size: 30px;
-    font-weight: 800;
-    background: transparent;
-}
-
-QLabel#DeviceSubtitle {
-    color: #C9CED6;
-    font-size: 15px;
-    line-height: 1.5;
-    background: transparent;
-}
-
-QFrame#DeviceCard {
-    background: #131821;
-    border: 1px solid #232A33;
-    border-radius: 12px;
-}
-
-QLabel#DeviceSection {
-    color: #B9C0CA;
-    font-size: 13px;
-    font-weight: 700;
-    background: transparent;
-}
-
-QLabel#DeviceHint {
-    color: #8B939E;
-    font-size: 13px;
-    background: transparent;
-}
-
-QLabel#DeviceChip {
-    color: #8B939E;
-    font-size: 13px;
-    font-weight: 600;
-    background: transparent;
-    margin-top: 6px;
-}
-
-QLabel#DeviceChip[severity="success"] {
-    color: #22C55E;
 }

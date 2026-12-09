@@ -1,4 +1,4 @@
-"""Watch view: keyword chips, poll config, armed toggle, matches list."""
+"""Watch view: objetivo grande, poll config, armed toggle, matches list."""
 
 from __future__ import annotations
 
@@ -32,21 +32,21 @@ class MatchRow(QWidget):
         self.url = url
         self.setObjectName("Surface")
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(14, 10, 14, 10)
-        lay.setSpacing(12)
+        lay.setContentsMargins(16, 12, 16, 12)
+        lay.setSpacing(14)
 
         self.thumb_lbl = QLabel()
-        self.thumb_lbl.setFixedSize(64, 36)
+        self.thumb_lbl.setFixedSize(72, 40)
         self.thumb_lbl.setScaledContents(True)
         self.thumb_lbl.setStyleSheet(
-            "background:#131821;border:1px solid #232A33;border-radius:8px;"
+            "background:#131821;border:1px solid #232A33;border-radius:10px;"
         )
         if thumbnail:
             pix = QPixmap(thumbnail)
             if not pix.isNull():
                 self.thumb_lbl.setPixmap(
                     pix.scaled(
-                        64, 36,
+                        72, 40,
                         Qt.KeepAspectRatioByExpanding,
                         Qt.SmoothTransformation,
                     )
@@ -67,14 +67,14 @@ class MatchRow(QWidget):
         info.addWidget(self.desc_lbl)
 
         btn_lay = QHBoxLayout()
-        btn_lay.setSpacing(8)
+        btn_lay.setSpacing(10)
         self.dl_btn = SecondaryButton("Descargar")
-        self.dl_btn.setFixedWidth(96)
+        self.dl_btn.setFixedWidth(104)
         self.dl_btn.clicked.connect(
             lambda: self.download_clicked.emit(self.guid, self.url)
         )
         self.dismiss_btn = DangerButton("Descartar")
-        self.dismiss_btn.setFixedWidth(96)
+        self.dismiss_btn.setFixedWidth(104)
         self.dismiss_btn.clicked.connect(lambda: self.dismiss_clicked.emit(self.guid))
         btn_lay.addWidget(self.dl_btn)
         btn_lay.addWidget(self.dismiss_btn)
@@ -108,32 +108,30 @@ class WatchView(QWidget):
     # ------------------------------------------------------------------ build
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
-        root.setContentsMargins(20, 16, 20, 16)
-        root.setSpacing(14)
+        root.setContentsMargins(24, 20, 24, 20)
+        root.setSpacing(16)
 
-        # ----- keyword chips -----
-        kw_frame = QFrame()
-        kw_frame.setObjectName("Card")
-        kw_lay = QVBoxLayout(kw_frame)
-        kw_lay.setContentsMargins(16, 14, 16, 14)
-        kw_lay.setSpacing(10)
+        # ----- objetivo grande (centro) -----
+        target = QFrame()
+        target.setObjectName("Card")
+        target_lay = QVBoxLayout(target)
+        target_lay.setContentsMargins(24, 22, 24, 22)
+        target_lay.setSpacing(14)
 
         target_title = QLabel("Objetivo de vigilancia")
         target_title.setObjectName("SectionLabel")
-        kw_lay.addWidget(target_title)
+        target_lay.addWidget(target_title)
 
-        target_row = QHBoxLayout()
-        target_row.setSpacing(10)
-        target_row.addWidget(QLabel("Buscar coincidencias para"))
+        chips = QHBoxLayout()
+        chips.setSpacing(12)
         self.chip_marc = Chip("Marc", "success")
         self.chip_loc = Chip("Lleida", "success")
-        target_row.addWidget(self.chip_marc)
-        target_row.addWidget(self.chip_loc)
-        target_row.addStretch(1)
-        target_row.addWidget(QLabel("en la misma descripción"))
-        kw_lay.addLayout(target_row)
+        chips.addWidget(self.chip_marc)
+        chips.addWidget(self.chip_loc)
+        chips.addStretch(1)
+        target_lay.addLayout(chips)
 
-        root.addWidget(kw_frame)
+        root.addWidget(target)
 
         # ----- config -----
         cfg = QFrame()
@@ -181,7 +179,7 @@ class WatchView(QWidget):
 
         # ----- armed toggle -----
         self.arm_btn = PrimaryButton("Activar vigilancia")
-        self.arm_btn.setFixedHeight(52)
+        self.arm_btn.setFixedHeight(56)
         self.arm_btn.clicked.connect(self._toggle_armed)
         root.addWidget(self.arm_btn)
 
@@ -192,7 +190,7 @@ class WatchView(QWidget):
         # ----- matches list -----
         root.addWidget(QLabel("Coincidencias esta sesión:"))
         self.list = QListWidget()
-        self.list.setMinimumHeight(240)
+        self.list.setMinimumHeight(260)
         root.addWidget(self.list, 1)
 
         self.empty = EmptyState(
@@ -260,7 +258,7 @@ class WatchView(QWidget):
             if row and row.guid == guid:
                 return  # already present
         item = QListWidgetItem()
-        item.setSizeHint(QSize(0, 104))
+        item.setSizeHint(QSize(0, 116))
         row = MatchRow(guid, title, date, description, thumbnail, url)
         row.download_clicked.connect(self.download_match.emit)
         row.dismiss_clicked.connect(self.dismiss_match.emit)

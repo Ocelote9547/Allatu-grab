@@ -28,11 +28,11 @@ class TutorialPage(QWidget):
         super().__init__(parent)
         self.setObjectName("TutorialPage")
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(28, 26, 28, 26)
-        lay.setSpacing(18)
+        lay.setContentsMargins(32, 30, 32, 30)
+        lay.setSpacing(20)
 
         title_row = QHBoxLayout()
-        title_row.setSpacing(12)
+        title_row.setSpacing(14)
         step_text, _, title_text = title.partition("—")
         step = QLabel(step_text.strip())
         step.setObjectName("TutorialStep")
@@ -52,8 +52,8 @@ class TutorialPage(QWidget):
             cmd_frame = QFrame()
             cmd_frame.setObjectName("CommandCard")
             cmd_lay = QVBoxLayout(cmd_frame)
-            cmd_lay.setContentsMargins(16, 14, 16, 14)
-            cmd_lay.setSpacing(8)
+            cmd_lay.setContentsMargins(18, 16, 18, 16)
+            cmd_lay.setSpacing(10)
             cmd_label = QLabel("Referencia")
             cmd_label.setObjectName("CommandLabel")
             cmd_text = QLabel(command)
@@ -78,14 +78,14 @@ class TutorialView(QWidget):
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
-        root.setContentsMargins(20, 16, 20, 16)
-        root.setSpacing(16)
+        root.setContentsMargins(24, 20, 24, 20)
+        root.setSpacing(18)
 
         hero = QFrame()
         hero.setObjectName("TutorialHero")
         hero_lay = QVBoxLayout(hero)
-        hero_lay.setContentsMargins(22, 18, 22, 18)
-        hero_lay.setSpacing(6)
+        hero_lay.setContentsMargins(24, 20, 24, 20)
+        hero_lay.setSpacing(8)
         hero_title = QLabel("Pon Allatu a punto")
         hero_title.setObjectName("TutorialHeroTitle")
         hero_subtitle = QLabel(
@@ -99,7 +99,7 @@ class TutorialView(QWidget):
         root.addWidget(hero)
 
         self.steps_bar = QHBoxLayout()
-        self.steps_bar.setSpacing(6)
+        self.steps_bar.setSpacing(8)
         self.step_labels: list[QLabel] = []
         for index, text in enumerate(
             ("Requisitos", "Sesión", "Widevine", "Herramientas", "Listo")
@@ -172,15 +172,15 @@ class TutorialView(QWidget):
         root.addWidget(self.stack, 1)
 
         nav = QHBoxLayout()
-        nav.setSpacing(10)
+        nav.setSpacing(12)
         self.btn_prev = SecondaryButton("Anterior")
-        self.btn_prev.setFixedWidth(110)
+        self.btn_prev.setFixedWidth(120)
         self.btn_prev.clicked.connect(self._prev)
         self.page_indicator = QLabel("Página 1 de 5")
         self.page_indicator.setObjectName("Muted")
         self.page_indicator.setAlignment(Qt.AlignCenter)
         self.btn_next = PrimaryButton("Siguiente")
-        self.btn_next.setFixedWidth(110)
+        self.btn_next.setFixedWidth(120)
         self.btn_next.clicked.connect(self._next)
         nav.addWidget(self.btn_prev)
         nav.addWidget(self.page_indicator, 1)

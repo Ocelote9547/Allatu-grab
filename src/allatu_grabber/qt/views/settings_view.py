@@ -40,7 +40,7 @@ class SettingsView(QWidget):
     # ------------------------------------------------------------------ build
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
-        root.setContentsMargins(20, 16, 20, 16)
+        root.setContentsMargins(24, 20, 24, 20)
         root.setSpacing(0)
 
         scroll = QScrollArea()
@@ -49,31 +49,31 @@ class SettingsView(QWidget):
         content = QWidget()
         content_lay = QVBoxLayout(content)
         content_lay.setContentsMargins(0, 0, 4, 0)
-        content_lay.setSpacing(16)
+        content_lay.setSpacing(18)
         scroll.setWidget(content)
         root.addWidget(scroll)
 
         def section(title: str) -> QVBoxLayout:
             lab = QLabel(title)
-            lab.setObjectName("ViewTitle")
+            lab.setObjectName("SectionLabel")
             content_lay.addWidget(lab)
             frame = QFrame()
             frame.setObjectName("Card")
             lay = QVBoxLayout(frame)
-            lay.setContentsMargins(16, 14, 16, 14)
-            lay.setSpacing(10)
+            lay.setContentsMargins(18, 16, 18, 16)
+            lay.setSpacing(12)
             content_lay.addWidget(frame)
             return lay
 
         # ----- cookies -----
         c_lay = section("Cookies de sesión")
         row = QHBoxLayout()
-        row.setSpacing(8)
+        row.setSpacing(10)
         self.cookies_edit = QLineEdit()
         self.cookies_edit.setPlaceholderText("Ruta a cookies.txt (Netscape)...")
         self.cookies_edit.setReadOnly(True)
         import_btn = SecondaryButton("Importar cookies")
-        import_btn.setFixedWidth(130)
+        import_btn.setFixedWidth(140)
         import_btn.clicked.connect(self.import_cookies_requested.emit)
         row.addWidget(self.cookies_edit, 1)
         row.addWidget(import_btn)
@@ -84,12 +84,12 @@ class SettingsView(QWidget):
         # ----- .wvd -----
         w_lay = section("Dispositivo Widevine (.wvd)")
         row = QHBoxLayout()
-        row.setSpacing(8)
+        row.setSpacing(10)
         self.wvd_edit = QLineEdit()
         self.wvd_edit.setPlaceholderText("Ruta al archivo .wvd...")
         self.wvd_edit.setReadOnly(True)
         wvd_btn = SecondaryButton("Examinar .wvd")
-        wvd_btn.setFixedWidth(120)
+        wvd_btn.setFixedWidth(130)
         wvd_btn.clicked.connect(self.choose_wvd_requested.emit)
         row.addWidget(self.wvd_edit, 1)
         row.addWidget(wvd_btn)
@@ -104,7 +104,7 @@ class SettingsView(QWidget):
         # ----- output template -----
         t_lay = section("Plantilla de nombre de archivo")
         row = QHBoxLayout()
-        row.setSpacing(8)
+        row.setSpacing(10)
         row.addWidget(QLabel("Template:"))
         self.template_edit = QLineEdit()
         self.template_edit.setPlaceholderText("AllaTu_{date}_{slug}")
@@ -117,12 +117,12 @@ class SettingsView(QWidget):
         # ----- output dir -----
         o_lay = section("Carpeta de salida")
         row = QHBoxLayout()
-        row.setSpacing(8)
+        row.setSpacing(10)
         self.output_edit = QLineEdit()
         self.output_edit.setPlaceholderText("Carpeta de episodios...")
         self.output_edit.setReadOnly(True)
         out_btn = SecondaryButton("Elegir carpeta")
-        out_btn.setFixedWidth(120)
+        out_btn.setFixedWidth(130)
         out_btn.clicked.connect(self.choose_output_requested.emit)
         row.addWidget(self.output_edit, 1)
         row.addWidget(out_btn)
@@ -131,12 +131,12 @@ class SettingsView(QWidget):
         # ----- retention -----
         r_lay = section("Retención")
         row = QHBoxLayout()
-        row.setSpacing(8)
+        row.setSpacing(10)
         row.addWidget(QLabel("Días de retención (0 = sin borrar):"))
         self.retention_spin = QSpinBox()
         self.retention_spin.setRange(0, 365)
         self.retention_spin.setValue(30)
-        self.retention_spin.setFixedWidth(80)
+        self.retention_spin.setFixedWidth(90)
         row.addWidget(self.retention_spin)
         row.addStretch(1)
         r_lay.addLayout(row)
@@ -144,7 +144,7 @@ class SettingsView(QWidget):
         # ----- webhook -----
         w2_lay = section("Webhook (opcional)")
         row = QHBoxLayout()
-        row.setSpacing(8)
+        row.setSpacing(10)
         row.addWidget(QLabel("URL:"))
         self.webhook_edit = QLineEdit()
         self.webhook_edit.setPlaceholderText("https://tudominio/webhook")
@@ -158,7 +158,7 @@ class SettingsView(QWidget):
 
         # ----- save -----
         self.save_btn = PrimaryButton("Guardar ajustes")
-        self.save_btn.setFixedHeight(48)
+        self.save_btn.setFixedHeight(52)
         self.save_btn.clicked.connect(self._emit_save)
         content_lay.addWidget(self.save_btn)
         content_lay.addStretch(1)
