@@ -85,7 +85,7 @@ class TutorialView(QWidget):
         hero.setObjectName("TutorialHero")
         hero_lay = QVBoxLayout(hero)
         hero_lay.setContentsMargins(22, 18, 22, 18)
-        hero_lay.setSpacing(5)
+        hero_lay.setSpacing(6)
         hero_title = QLabel("Pon Allatu a punto")
         hero_title.setObjectName("TutorialHeroTitle")
         hero_subtitle = QLabel(

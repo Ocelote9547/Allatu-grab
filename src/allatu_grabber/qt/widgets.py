@@ -36,7 +36,7 @@ class StatusBar(QFrame):
         super().__init__(parent)
         self.setObjectName("Surface")
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(12, 8, 12, 8)
+        lay.setContentsMargins(14, 10, 14, 10)
         lay.setSpacing(10)
 
         self.icon_lbl = QLabel()
@@ -103,7 +103,6 @@ class SuccessButton(QPushButton):
 
 class IconButton(QToolButton):
     def __init__(self, icon_name: str, tooltip: str = "", parent=None) -> None:
-
         super().__init__(parent)
         self.setObjectName("IconButton")
         self.setIcon(icon(icon_name))
@@ -124,7 +123,7 @@ class EmptyState(QWidget):
         self.setObjectName("EmptyState")
         lay = QVBoxLayout(self)
         lay.setAlignment(Qt.AlignCenter)
-        lay.setSpacing(12)
+        lay.setSpacing(14)
 
         self.icon_lbl = QLabel()
         self.icon_lbl.setPixmap(icon(icon_name).pixmap(64, 64))
@@ -160,10 +159,10 @@ class Toast(QFrame):
         super().__init__(parent)
         self.setObjectName("Toast")
         self.setProperty("sev", severity)
-        self.setFixedWidth(340)
+        self.setFixedWidth(360)
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(12, 10, 12, 10)
-        lay.setSpacing(10)
+        lay.setContentsMargins(14, 12, 14, 12)
+        lay.setSpacing(12)
 
         self.icon_lbl = QLabel()
         self.icon_lbl.setPixmap(icon(severity).pixmap(20, 20))

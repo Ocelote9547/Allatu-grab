@@ -31,13 +31,13 @@ class WelcomeView(QWidget):
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
         root.setContentsMargins(40, 40, 40, 40)
-        root.setSpacing(22)
+        root.setSpacing(24)
 
         # ----- hero -----
         hero = QFrame()
         hero.setObjectName("WelcomeHero")
         hero_lay = QVBoxLayout(hero)
-        hero_lay.setSpacing(10)
+        hero_lay.setSpacing(12)
 
         title = QLabel("Allatu Grabber")
         title.setObjectName("WelcomeTitle")
@@ -69,7 +69,7 @@ class WelcomeView(QWidget):
             "cookies.txt de Mediaset Infinity exportado e importado en Ajustes."
         )
         self.req_wvd = QCheckBox(
-            "Dispositivo .wvd autorizado (solo si vas a descargar episodios protegidos)."
+            "Dispositivo .wvd autorizado (solo para descargar episodios protegidos)."
         )
         self.req_wvd.setToolTip(
             "Opcional. Sin .wvd la vigilancia funciona, pero las descargas "

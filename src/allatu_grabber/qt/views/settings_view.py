@@ -49,7 +49,7 @@ class SettingsView(QWidget):
         content = QWidget()
         content_lay = QVBoxLayout(content)
         content_lay.setContentsMargins(0, 0, 4, 0)
-        content_lay.setSpacing(14)
+        content_lay.setSpacing(16)
         scroll.setWidget(content)
         root.addWidget(scroll)
 
@@ -60,7 +60,7 @@ class SettingsView(QWidget):
             frame = QFrame()
             frame.setObjectName("Card")
             lay = QVBoxLayout(frame)
-            lay.setContentsMargins(14, 12, 14, 12)
+            lay.setContentsMargins(16, 14, 16, 14)
             lay.setSpacing(10)
             content_lay.addWidget(frame)
             return lay
@@ -94,6 +94,12 @@ class SettingsView(QWidget):
         row.addWidget(self.wvd_edit, 1)
         row.addWidget(wvd_btn)
         w_lay.addLayout(row)
+        wvd_hint = QLabel(
+            "Opcional. Solo necesario para descifrar episodios protegidos con Widevine."
+        )
+        wvd_hint.setObjectName("Muted")
+        wvd_hint.setWordWrap(True)
+        w_lay.addWidget(wvd_hint)
 
         # ----- output template -----
         t_lay = section("Plantilla de nombre de archivo")
@@ -104,7 +110,7 @@ class SettingsView(QWidget):
         self.template_edit.setPlaceholderText("AllaTu_{date}_{slug}")
         row.addWidget(self.template_edit, 1)
         t_lay.addLayout(row)
-        t_hint = QLabel("Campos: {date} {slug}")
+        t_hint = QLabel("Campos disponibles: {date} {slug}")
         t_hint.setObjectName("Muted")
         t_lay.addWidget(t_hint)
 
@@ -152,7 +158,7 @@ class SettingsView(QWidget):
 
         # ----- save -----
         self.save_btn = PrimaryButton("Guardar ajustes")
-        self.save_btn.setFixedHeight(44)
+        self.save_btn.setFixedHeight(48)
         self.save_btn.clicked.connect(self._emit_save)
         content_lay.addWidget(self.save_btn)
         content_lay.addStretch(1)
@@ -174,14 +180,18 @@ class SettingsView(QWidget):
         self.cookies_edit.setText(str(settings.cookies_path or ""))
         self.wvd_edit.setText(str(settings.wvd_path or ""))
         self.output_edit.setText(str(settings.output_dir or ""))
-        self.template_edit.setText(getattr(settings, "output_template", "") or "AllaTu_{date}_{slug}")
+        self.template_edit.setText(
+            getattr(settings, "output_template", "") or "AllaTu_{date}_{slug}"
+        )
         self.retention_spin.setValue(getattr(settings, "retention_days", 30))
         self.webhook_edit.setText(getattr(settings, "webhook_url", "") or "")
         self.tray_cb.setChecked(getattr(settings, "start_minimized", False))
         self._refresh_cookies_chip(bool(settings.cookies_path))
 
     def _refresh_cookies_chip(self, present: bool) -> None:
-        self.cookies_chip.setText("Cookies configuradas" if present else "Sin cookies")
+        self.cookies_chip.setText(
+            "Cookies configuradas" if present else "Sin cookies"
+        )
         self.cookies_chip.setProperty("severity", "success" if present else "muted")
         self.cookies_chip.style().unpolish(self.cookies_chip)
         self.cookies_chip.style().polish(self.cookies_chip)

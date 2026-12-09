@@ -65,7 +65,7 @@ class LogDrawer(QWidget):
         self.list = QListWidget()
         self.list.setFrameShape(QListWidget.NoFrame)
         self.list.setStyleSheet(
-            "QListWidget { background:#0F1115; border:none; padding:6px; }"
+            "QListWidget { background:#0B0D11; border:none; padding:6px; }"
             "QListWidget::item { border:none; padding:4px 8px; }"
         )
         self.scroll.setWidget(self.list)
@@ -136,7 +136,7 @@ class MainWindow(QWidget):
         sidebar = QWidget()
         sidebar.setObjectName("Sidebar")
         s_lay = QVBoxLayout(sidebar)
-        s_lay.setContentsMargins(14, 22, 14, 18)
+        s_lay.setContentsMargins(16, 24, 16, 20)
         s_lay.setSpacing(6)
 
         brand = QLabel("ALLATU")
@@ -145,7 +145,7 @@ class MainWindow(QWidget):
         brand_sub = QLabel("Grabber")
         brand_sub.setObjectName("BrandSubtitle")
         s_lay.addWidget(brand_sub)
-        s_lay.addSpacing(22)
+        s_lay.addSpacing(24)
 
         self.btn_download = self._nav_button("download", "Descargas", 0)
         self.btn_watch = self._nav_button("watch", "Vigilancia", 1)
@@ -228,6 +228,7 @@ class MainWindow(QWidget):
         self.btn_watch.clicked.connect(lambda: self._switch(1))
         self.btn_settings.clicked.connect(lambda: self._switch(2))
         self.btn_tutorial.clicked.connect(lambda: self._switch(3))
+        self.btn_welcome.clicked.connect(lambda: self._switch(4))
 
         # download
         self.download_view.start_download.connect(self._start_download)
@@ -255,13 +256,12 @@ class MainWindow(QWidget):
         btn.setFixedHeight(48)
         btn.setText(f"  {label}")
         btn.setIcon(icon(icon_name))
-        btn.setIconSize(QSize(20, 20))
+        btn.setIconSize(QSize(18, 18))
         btn.setToolTip(label)
         btn.setCheckable(True)
         btn.setAutoExclusive(True)
         btn.setProperty("viewIndex", index)
         btn.setCursor(Qt.PointingHandCursor)
-        # style as nav via object name + dynamic property
         btn.setObjectName("NavButton")
         return btn
 
@@ -313,7 +313,8 @@ class MainWindow(QWidget):
     def _start_download(self, url: str, output_dir: str, options: dict) -> None:
         if self.grab_worker and self.grab_worker.isRunning():
             self.status.show_status(
-                "warning", "Ya hay una descarga en curso.", "Espera a que termine o cáncelala."
+                "warning", "Ya hay una descarga en curso.",
+                "Espera a que termine o cáncelala."
             )
             return
         self.log.add(f"Iniciando descarga: {url}", "info")
@@ -325,7 +326,7 @@ class MainWindow(QWidget):
             cookies_path=self.settings.cookies_path,
             wvd_path=self.settings.wvd_path,
             license_url=options.get("license_url"),
-            kid=options.get("pssh"),  # reuse pssh field as kid override placeholder
+            kid=options.get("pssh"),
             parent=self,
         )
         self.grab_worker.state_changed.connect(self._on_job_state)
@@ -367,10 +368,13 @@ class MainWindow(QWidget):
                 f"Guardado en: {result.output_path}",
             )
             self.log.add(f"Descarga OK: {result.output_path}", "success")
-            self.toast_mgr.show("success", "Descarga completada", str(result.output_path))
+            self.toast_mgr.show(
+                "success", "Descarga completada", str(result.output_path)
+            )
         else:
-            # error already reported via _on_job_error
-            self.download_view.finish_job(False, result.error.user_message_es if result.error else "Falló")
+            self.download_view.finish_job(
+                False, result.error.user_message_es if result.error else "Falló"
+            )
         self.grab_worker = None
 
     # ------------------------------------------------------------------ watch flow
@@ -420,13 +424,11 @@ class MainWindow(QWidget):
         desc = event.get("description", "")
         score = event.get("score", 0)
 
-        # in-app toast (works on every platform)
         self.toast_mgr.show(
             "success",
             f"Coincidencia: {title or guid}",
             f"{date}  (score {score})",
         )
-        # native Windows toast + webhook
         self.notifier.notify_match(
             title=title or guid,
             episode_date=date or "",
@@ -434,7 +436,6 @@ class MainWindow(QWidget):
             thumbnail=thumbnail or None,
             episode_url=url or None,
         )
-        # row in watch view
         self.watch_view.add_match(guid, title, date, desc, thumbnail, url)
         self.log.add(f"Coincidencia: {title} ({date}) score={score}", "success")
         self.status.show_status(
@@ -469,7 +470,6 @@ class MainWindow(QWidget):
         self.watch_view.remove_match(guid)
         self.log.add(f"Coincidencia descartada: {guid}", "info")
 
-
     # ------------------------------------------------------------------ settings flow
     def _save_settings(self, data: dict) -> None:
         if data.get("cookies_path"):
@@ -483,7 +483,9 @@ class MainWindow(QWidget):
 
         # Ajustes solo de UI (no pertenecen a AppSettings): persisto en QSettings.
         ui = QSettings(ORG, APP)
-        ui.setValue("ui/output_template", data.get("output_template", "AllaTu_{date}_{slug}"))
+        ui.setValue(
+            "ui/output_template", data.get("output_template", "AllaTu_{date}_{slug}")
+        )
         ui.setValue("ui/webhook_url", data.get("webhook_url") or "")
         ui.setValue("ui/start_minimized", bool(data.get("start_minimized")))
 
@@ -506,7 +508,8 @@ class MainWindow(QWidget):
     def _apply_ui_settings_to_view(self) -> None:
         ui = QSettings(ORG, APP)
         self.settings_view.template_edit.setText(
-            ui.value("ui/output_template", "AllaTu_{date}_{slug}") or "AllaTu_{date}_{slug}"
+            ui.value("ui/output_template", "AllaTu_{date}_{slug}")
+            or "AllaTu_{date}_{slug}"
         )
         self.settings_view.webhook_edit.setText(ui.value("ui/webhook_url", "") or "")
         self.settings_view.tray_cb.setChecked(
@@ -648,7 +651,9 @@ class MainWindow(QWidget):
         # minimize to tray; keep background jobs running
         event.ignore()
         self.hide()
-        self.toast_mgr.show("info", "Allatu Grabber", "Minimizado a la bandeja del sistema.")
+        self.toast_mgr.show(
+            "info", "Allatu Grabber", "Minimizado a la bandeja del sistema."
+        )
 
     def showEvent(self, event) -> None:  # noqa: N802 - nombre impuesto por Qt
         super().showEvent(event)

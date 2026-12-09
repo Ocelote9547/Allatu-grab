@@ -32,19 +32,25 @@ class MatchRow(QWidget):
         self.url = url
         self.setObjectName("Surface")
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(12, 10, 12, 10)
+        lay.setContentsMargins(14, 10, 14, 10)
         lay.setSpacing(12)
 
         self.thumb_lbl = QLabel()
         self.thumb_lbl.setFixedSize(64, 36)
         self.thumb_lbl.setScaledContents(True)
         self.thumb_lbl.setStyleSheet(
-            "background:#161A20;border:1px solid #2A3038;border-radius:8px;"
+            "background:#131821;border:1px solid #232A33;border-radius:8px;"
         )
         if thumbnail:
             pix = QPixmap(thumbnail)
             if not pix.isNull():
-                self.thumb_lbl.setPixmap(pix.scaled(64, 36, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation))
+                self.thumb_lbl.setPixmap(
+                    pix.scaled(
+                        64, 36,
+                        Qt.KeepAspectRatioByExpanding,
+                        Qt.SmoothTransformation,
+                    )
+                )
 
         info = QVBoxLayout()
         info.setSpacing(4)
@@ -63,12 +69,12 @@ class MatchRow(QWidget):
         btn_lay = QHBoxLayout()
         btn_lay.setSpacing(8)
         self.dl_btn = SecondaryButton("Descargar")
-        self.dl_btn.setFixedWidth(90)
+        self.dl_btn.setFixedWidth(96)
         self.dl_btn.clicked.connect(
             lambda: self.download_clicked.emit(self.guid, self.url)
         )
         self.dismiss_btn = DangerButton("Descartar")
-        self.dismiss_btn.setFixedWidth(90)
+        self.dismiss_btn.setFixedWidth(96)
         self.dismiss_btn.clicked.connect(lambda: self.dismiss_clicked.emit(self.guid))
         btn_lay.addWidget(self.dl_btn)
         btn_lay.addWidget(self.dismiss_btn)
@@ -103,17 +109,19 @@ class WatchView(QWidget):
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
         root.setContentsMargins(20, 16, 20, 16)
-        root.setSpacing(12)
+        root.setSpacing(14)
 
         # ----- keyword chips -----
         kw_frame = QFrame()
         kw_frame.setObjectName("Card")
         kw_lay = QVBoxLayout(kw_frame)
-        kw_lay.setContentsMargins(14, 12, 14, 12)
-        kw_lay.setSpacing(8)
+        kw_lay.setContentsMargins(16, 14, 16, 14)
+        kw_lay.setSpacing(10)
+
         target_title = QLabel("Objetivo de vigilancia")
         target_title.setObjectName("SectionLabel")
         kw_lay.addWidget(target_title)
+
         target_row = QHBoxLayout()
         target_row.setSpacing(10)
         target_row.addWidget(QLabel("Buscar coincidencias para"))
@@ -124,13 +132,14 @@ class WatchView(QWidget):
         target_row.addStretch(1)
         target_row.addWidget(QLabel("en la misma descripción"))
         kw_lay.addLayout(target_row)
+
         root.addWidget(kw_frame)
 
         # ----- config -----
         cfg = QFrame()
         cfg.setObjectName("Card")
         cl = QVBoxLayout(cfg)
-        cl.setContentsMargins(14, 12, 14, 12)
+        cl.setContentsMargins(16, 14, 16, 14)
         cl.setSpacing(12)
 
         row1 = QHBoxLayout()
@@ -183,13 +192,14 @@ class WatchView(QWidget):
         # ----- matches list -----
         root.addWidget(QLabel("Coincidencias esta sesión:"))
         self.list = QListWidget()
-        self.list.setMinimumHeight(220)
+        self.list.setMinimumHeight(240)
         root.addWidget(self.list, 1)
 
         self.empty = EmptyState(
             "watch",
             "Sin coincidencias todavía",
-            "La vigilancia aparecerá aquí cuando se detecte un episodio con Marc + Lleida.",
+            "La vigilancia aparecerá aquí cuando se detecte un episodio con "
+            "Marc + Lleida.",
         )
         self.list.hide()
         self.empty.show()

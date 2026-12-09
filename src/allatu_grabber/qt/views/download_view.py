@@ -51,18 +51,20 @@ class DownloadView(QWidget):
         container = QWidget()
         container.setObjectName("Surface")
         container_lay = QVBoxLayout(container)
-        container_lay.setContentsMargins(16, 16, 16, 16)
-        container_lay.setSpacing(14)
+        container_lay.setContentsMargins(20, 20, 20, 20)
+        container_lay.setSpacing(16)
 
         # ----- URL row -----
         url_label = QLabel("URL del episodio")
         url_label.setObjectName("SectionLabel")
         container_lay.addWidget(url_label)
+
         url_lay = QHBoxLayout()
         url_lay.setSpacing(8)
         self.url_edit = QLineEdit()
         self.url_edit.setPlaceholderText(
-            "https://www.mediasetinfinity.es/programas-tv/alla-tu/2026/episodios/programa-282-40_020825705/player/"
+            "https://www.mediasetinfinity.es/programas-tv/alla-tu/2026/episodios/"
+            "programa-282-40_020825705/player/"
         )
         self.url_edit.setClearButtonEnabled(True)
         paste_btn = SecondaryButton("Pegar")
@@ -76,6 +78,7 @@ class DownloadView(QWidget):
         folder_label = QLabel("Guardar en")
         folder_label.setObjectName("SectionLabel")
         container_lay.addWidget(folder_label)
+
         folder_lay = QHBoxLayout()
         folder_lay.setSpacing(8)
         self.folder_edit = QLineEdit()
@@ -92,6 +95,7 @@ class DownloadView(QWidget):
         quality_label = QLabel("Preferencias")
         quality_label.setObjectName("SectionLabel")
         container_lay.addWidget(quality_label)
+
         qual_lay = QHBoxLayout()
         qual_lay.setSpacing(8)
         qual_lay.addWidget(QLabel("Calidad:"))
@@ -112,7 +116,7 @@ class DownloadView(QWidget):
         self.advanced_frame = QFrame()
         self.advanced_frame.setObjectName("Card")
         adv_lay = QVBoxLayout(self.advanced_frame)
-        adv_lay.setContentsMargins(12, 12, 12, 12)
+        adv_lay.setContentsMargins(16, 14, 16, 14)
         adv_lay.setSpacing(10)
 
         pssh_lay = QHBoxLayout()
@@ -142,7 +146,7 @@ class DownloadView(QWidget):
 
         # ----- download button -----
         self.download_btn = PrimaryButton("Descargar episodio")
-        self.download_btn.setFixedHeight(44)
+        self.download_btn.setFixedHeight(48)
         self.download_btn.clicked.connect(self._emit_start)
         container_lay.addWidget(self.download_btn)
 
@@ -154,11 +158,11 @@ class DownloadView(QWidget):
         scroll.setWidget(container)
         root.addWidget(scroll)
 
-        # ----- progress card (overlay-ish, below content) -----
+        # ----- progress card -----
         self.progress_card = QFrame()
         self.progress_card.setObjectName("Card")
         pc_lay = QVBoxLayout(self.progress_card)
-        pc_lay.setContentsMargins(16, 14, 16, 14)
+        pc_lay.setContentsMargins(20, 16, 20, 16)
         pc_lay.setSpacing(10)
 
         self.phase_lbl = QLabel("Esperando...")
@@ -207,7 +211,9 @@ class DownloadView(QWidget):
 
     def _pick_folder(self) -> None:
         start = str(Path.home())
-        folder = QFileDialog.getExistingDirectory(self, "Seleccionar carpeta de salida", start)
+        folder = QFileDialog.getExistingDirectory(
+            self, "Seleccionar carpeta de salida", start
+        )
         if folder:
             self.folder_edit.setText(folder)
 
@@ -220,7 +226,10 @@ class DownloadView(QWidget):
             self.status.style().polish(self.status)
             self.status.show()
             return
-        output_dir = self.folder_edit.text().strip() or str(Path.home() / "Downloads" / "allatu")
+        output_dir = (
+            self.folder_edit.text().strip()
+            or str(Path.home() / "Downloads" / "allatu")
+        )
         options = {
             "quality": self.quality_combo.currentText(),
             "pssh": self.pssh_edit.text().strip() or None,
